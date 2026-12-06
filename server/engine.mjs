@@ -1,4 +1,4 @@
-import { themes, defaultAvatar, faceOptions, expressions, hairs, dressForGender } from "../shared/catalog.mjs";
+import { themes, defaultAvatar, faceOptions, expressions, hairs, outfits, dressForGender } from "../shared/catalog.mjs";
 export function requireThat(ok, message) {
   if (!ok) throw Error(message);
 }
@@ -17,9 +17,11 @@ export function avatar(input = {}) {
   for (const [key, max] of Object.entries({
     hair: hairs.length-1,
     skin: 3,
-    outfit: 11,
+    outfit: outfits.length-1,
     ...Object.fromEntries(Object.entries(faceOptions).map(([key, choices]) => [key, choices.length - 1])),
   })) {
+    // 6 号发型已下架：即使编号在 hairs 数组范围内，也按旧存档回退为默认发型。
+    if (key === "hair" && input[key] === 6) continue;
     if (Number.isInteger(input[key]) && input[key] >= 0 && input[key] <= max)
       result[key] = input[key];
   }
@@ -203,9 +205,16 @@ export function applyTurn(current, proposal, input) {
   const r = structuredClone(current),
     p = { newCharacters: [], newItems: [], moves: [], discoveries: [], notes: [], ...proposal };
   requireThat(
-    p && Number.isInteger(p.scene) && p.scene >= 0 && p.scene <= 2,
+    p && Number.isInteger(p.scene) && p.scene >= 0,
     "场景编号无效",
   );
+  // 场景上限按所选题材的真实场景列表定，不再写死 0–2：校园已有第 4 个场景，
+  // 其他题材仍为 0–2，越界仍会被拒绝。
+  if (p.sceneTheme !== undefined) {
+    requireThat(themes.some(t => t.id === p.sceneTheme), "场景素材引用无效");
+  }
+  const sceneTheme = themes.find(t => t.id === (p.sceneTheme ?? r.theme)) || themes[0];
+  requireThat(p.scene <= sceneTheme.scenes.length - 1, "场景编号无效");
   for (const f of [
     "lines",
     "stage",

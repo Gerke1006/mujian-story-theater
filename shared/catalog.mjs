@@ -18,7 +18,7 @@ export const themes = [
     id: "school",
     genre: "校园日常",
     title: "给明年的信",
-    scenes: ["教室", "社团活动室", "放学路口"],
+    scenes: ["教室", "社团活动室", "放学路口", "自行车棚"],
     opening: "社团即将解散，今天却收到一封寄给明年新生的信。",
     npc: "夏弥",
     role: "社团副社长",
@@ -103,6 +103,7 @@ export const outfits = [
   "游侠装",
   "检修服",
   "防护服",
+  "值日生雨衣",
 ];
 export const hairs = [
   "利落短发",
@@ -111,10 +112,13 @@ export const hairs = [
   "蓬松碎发",
   "双髻",
   "束发",
+  // 6 号发型已下架：该编号不在任何衣橱中，服务端 avatar() 会将其回退为默认发型。
+  "已下架",
+  "侧编短辫",
 ];
 // IDs are permanent art references; the two wardrobes only share swatches for color and facial features.
 const maleWardrobe = { hair: [1, 3, 0], outfit: [1, 3, 4, 6, 9, 10] };
-const femaleWardrobe = { hair: [2, 4, 5], outfit: [0, 2, 5, 7, 8, 11] };
+const femaleWardrobe = { hair: [2, 4, 5, 7], outfit: [0, 2, 5, 7, 8, 11, 12] };
 export const wardrobeFor = gender => gender === "女" || gender === "女性" ? femaleWardrobe : maleWardrobe;
 export function dressForGender(look, gender) {
   const target = wardrobeFor(gender);
