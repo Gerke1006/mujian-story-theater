@@ -1,4 +1,4 @@
-import { themes, defaultAvatar } from "../shared/catalog.mjs";
+import { themes, defaultAvatar, faceOptions, expressions, hairs, dressForGender } from "../shared/catalog.mjs";
 export function requireThat(ok, message) {
   if (!ok) throw Error(message);
 }
@@ -12,21 +12,20 @@ export function cleanText(value, limit = 30000) {
   return value.trim();
 }
 export function avatar(input = {}) {
+  input ??= {};
   const result = { ...defaultAvatar };
   for (const [key, max] of Object.entries({
-    hair: 5,
+    hair: hairs.length-1,
     skin: 3,
     outfit: 11,
-    brow: 1,
-    eyes: 1,
-    nose: 1,
-    mouth: 1,
+    ...Object.fromEntries(Object.entries(faceOptions).map(([key, choices]) => [key, choices.length - 1])),
   })) {
     if (Number.isInteger(input[key]) && input[key] >= 0 && input[key] <= max)
       result[key] = input[key];
   }
   if (/^#[0-9a-f]{6}$/i.test(input.color || "")) result.color = input.color;
-  if (["女", "男", "中性"].includes(input.gender)) result.gender = input.gender;
+  if (/^#[0-9a-f]{6}$/i.test(input.eyeColor || "")) result.eyeColor = input.eyeColor.toLowerCase();
+  if (input.gender === "女" || input.gender === "女性") result.gender = "女";
   return result;
 }
 export function publicRun(r) {
@@ -39,13 +38,21 @@ export function publicRun(r) {
     rule: spec.rules,
   };
 }
+export function initialStock(spec) {
+  const names = new Map(spec.roles.map(r => [r.id, r.name]));
+  return spec.props.map(p => ({
+    name: p.name, owner: names.get(p.holder) || p.holder, qty: p.qty,
+    use: p.use, properties: p.properties, worldLink: p.worldLink, characterLink: p.characterLink || "",
+    relatedCharacters: p.roleIds.map(id => names.get(id)),
+  }));
+}
 export function startRun(spec, cast, items, player) {
   const theme = themes.find((t) => t.id === spec.theme) || themes[0];
   const characters = cast.map((c) => ({
     name: cleanText(c.name, 80),
     description: String(c.description || ""),
     look: avatar(c.look),
-    met: false,
+    met: c.present === true,
     relationship: "初识",
     facts: [],
   }));
@@ -59,6 +66,7 @@ export function startRun(spec, cast, items, player) {
     owner: i.owner || "玩家",
     qty: i.qty,
     use: String(i.use || ""),
+    ...(i.properties ? { properties: i.properties } : {}),
   }));
   requireThat(
     stock.every(
@@ -82,7 +90,7 @@ export function startRun(spec, cast, items, player) {
     player: player ? avatar(player) : null,
     characters,
     items: stock,
-    scene: 0,
+    scene: spec.initialScene ?? 0,
     notes: [],
     summaries: [],
     turn: 0,
@@ -91,8 +99,9 @@ export function startRun(spec, cast, items, player) {
       {
         input: "",
         lines: [{ speaker: "旁白", text: spec.opening }],
-        stage: [],
-        scene: 0,
+        stage: characters.filter(c => c.met).map(c => c.name),
+        theme: theme.id,
+        scene: spec.initialScene ?? 0,
         choices: ["观察四周", "寻找可以交谈的人"],
         recap: spec.opening,
       },
@@ -107,11 +116,7 @@ export function builtinStart(spec, player) {
       {
         name: t.npc,
         description: t.look,
-        look: {
-          outfit: t.outfit,
-          hair: [1, 2, 3, 5, 5, 0][themes.indexOf(t)],
-          color: t.id === "fantasy" ? "#b9b7bd" : "#324352",
-        },
+        look: spec.roles[0].look,
       },
     ],
     [{ name: t.item, qty: 1, use: t.use }],
@@ -127,7 +132,8 @@ export function builtinStart(spec, player) {
   };
   r.characters[0].met = true;
   r.history[0].stage = [t.npc];
-  r.history[0].lines.push({ speaker: t.npc, text: introductions[t.id] });
+  const moods = { rail: "担忧", school: "惊讶", city: "平静", river: "坚定", fantasy: "微笑", future: "担忧" };
+  r.history[0].lines.push({ speaker: t.npc, text: introductions[t.id], expression: moods[t.id] });
   r.history[0].choices = ["和" + t.npc + "交谈", "观察" + t.scenes[0]];
   return r;
 }
@@ -160,22 +166,42 @@ export function context(r, input) {
       .sort((a, b) => b.score - a.score || b.index - a.index)
       .slice(0, count)
       .map((x) => x.note);
+  // Keep the latest exchange verbatim. Fit earlier exchanges into a character budget,
+  // using their saved summaries when lengthy turns would dominate the prompt.
+  let remaining = 6000;
+  const recent = r.history.slice(-5).reverse().map((h, i) => {
+    const exchange = {
+      input: h.input, theme: h.theme ?? r.theme, scene: h.scene, stage: h.stage,
+      lines: h.lines.map(({ speaker, text }) => ({ speaker, text })),
+      ...(i === 0 ? { choices: h.choices } : {}),
+    };
+    const size = JSON.stringify(exchange).length;
+    if (i && size > remaining && h.recap) {
+      remaining -= h.recap.length;
+      return { theme: h.theme ?? r.theme, scene: h.scene, stage: h.stage, recap: h.recap };
+    }
+    remaining -= size;
+    return exchange;
+  }).reverse();
+  const { id, builtin, conflicts, roles, props, ...setting } = r.spec;
+  if (roles && props) setting.initialItems = initialStock(r.spec);
   return {
-    setting: r.spec,
-    sceneOptions: themes.find((t) => t.id === r.theme).scenes,
+    setting,
+    sceneOptions: Object.fromEntries(themes.map(t => [t.id, t.scenes])),
+    sceneTheme: r.theme,
     scene: r.scene,
     cast: r.characters,
     stock: r.items,
     playerAvatar: r.player,
     chapters: [...rank(r.summaries.slice(0, -4), 4), ...r.summaries.slice(-4)],
     memories: rank(r.notes, 10),
-    recent: r.history.slice(-5),
+    recent,
     intent: input,
   };
 }
 export function applyTurn(current, proposal, input) {
   const r = structuredClone(current),
-    p = proposal;
+    p = { newCharacters: [], newItems: [], moves: [], discoveries: [], notes: [], ...proposal };
   requireThat(
     p && Number.isInteger(p.scene) && p.scene >= 0 && p.scene <= 2,
     "场景编号无效",
@@ -209,7 +235,7 @@ export function applyTurn(current, proposal, input) {
     r.characters.push({
       name,
       description: cleanText(c.description, 500),
-      look: avatar(c.look),
+      look: dressForGender(avatar(c.look), c.look?.gender),
       met: false,
       relationship: "初识",
       facts: [],
@@ -230,7 +256,9 @@ export function applyTurn(current, proposal, input) {
         l.speaker === "玩家",
       "说话人未在场",
     );
-    return { speaker: l.speaker, text: cleanText(l.text, 2500) };
+    const line = { speaker: l.speaker, text: cleanText(l.text, 2500) };
+    if (l.speaker !== "旁白") line.expression = expressions.includes(l.expression) ? l.expression : "平静";
+    return line;
   });
   const owner = (n) => names.has(n) || n === "玩家" || n === "场景";
   for (const i of p.newItems) {
@@ -279,12 +307,20 @@ export function applyTurn(current, proposal, input) {
     if (d.relationship) c.relationship = cleanText(d.relationship, 200);
   }
   const recap = cleanText(p.recap, 600);
+  if (p.sceneTheme !== undefined) {
+    requireThat(themes.some(t => t.id === p.sceneTheme), "场景素材引用无效");
+    if (p.sceneTheme !== r.theme) {
+      for (const entry of r.history) entry.theme ??= r.theme;
+      r.theme = p.sceneTheme;
+    }
+  }
   r.scene = p.scene;
   r.notes.push(...p.notes.map((n) => cleanText(n, 500)));
   r.history.push({
     input,
     scene: r.scene,
     stage: p.stage,
+    theme: r.theme,
     lines,
     choices: p.choices.map((x) => cleanText(x, 200)),
     recap,

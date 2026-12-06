@@ -1,4 +1,17 @@
-# 幕间的美术素材
+# 格致工坊的美术素材
+
+## 舞台图标与档案簿
+
+舞台图标和档案簿由 ImageGen 绘制。图鉴使用存档中的角色立绘作为详情入口，背包在书页上排印实际持有的物品名与数量，点选后列出公开属性与已知用途。
+
+<details><summary>查看图标和档案簿的生成提示词</summary>
+
+Original game interface sprite atlas, square canvas, four separated icons in an exact 2x2 equal-cell grid, each centered in its quadrant, large equal visual size, generous empty margins, fully TRANSPARENT background. TOP LEFT: a charming angular chibi HUMAN HEAD with two or three bold sweeping short locks, blank faceless cheek, one ear, no eyes nose or mouth, no torso. TOP RIGHT: a CLOSED bound journal seen in slight perspective with folded bookmark and page block. BOTTOM LEFT: a compact adventure BACKPACK clearly front on with top loop, flap and two small straps and pocket. BOTTOM RIGHT: a simple eight-tooth mechanical gear with circular transparent central hole. Art direction: bespoke luxury Japanese visual novel HUD glyphs, flat cut-paper silhouettes; EXACTLY pure white, light neutral gray, medium neutral gray facets only, opaque high contrast shapes. No colored tones. No strokes, no lettering, no shadows, no containers or tiles or backgrounds. Simplified silhouettes readable at 36px.
+
+Wide landscape 3:2 image, overhead orthographic perfectly frontal hand-painted graphic game UI asset, a SINGLE OPEN ARCHIVIST'S CASEBOOK laid flat, fills canvas edge to edge, two entirely blank pages both suitable for overlaying real game text. Restrained premium visual novel key art, flat cut paper style, deep midnight blue cloth covering narrow perimeter, cool pale dove gray ivory paper, subtle paper grain. Left page exactly 41% width, right page 59%. Understated central binding fold near 41%, a few layered edges at outside corners, fine blue thread stitch, one small dull silver page clip on outer top left and a narrow slate-blue cloth bookmark emerging at bottom near spine. PRODUCTION BACKPLATE: central 90% of BOTH pages is entirely empty and light ivory, no art or markings there. Book parallel to exact image edges, no perspective, no tilt. No lettering, no lines of writing, no icons, no people, no illustrative vignette, no fancy flourishes. Minimal soft studio shadows at seam and corners only. Fully opaque.
+
+
+</details>
 
 ## 授权
 
@@ -23,11 +36,32 @@
 
 ## 角色
 
-使用内置 ImageGen 生成三张透明图集。每张按三列两行切分，身体按实际领口锚点贴合头部。游戏画布合成六种头发和脸部轮廓、十二套服装。发色根据同头顶连通的色块重着色，眉、眼、鼻、嘴在各自的位置独立调整。角色在舞台上依据站位朝向另一位说话者。
+六张头部底图只保留发型、脸部轮廓、耳朵和脖颈。眉、眼、鼻、嘴各有三款独立透明图片；每款嘴形另有微笑、担忧、惊讶、坚定四张表情图，保存在 `public/art/face/`。合成时五官图层受露肤区域遮罩约束，随后按领口锚点叠放头部和服装。每套服装分别记录肩线上的颈根位置和领口前缘。合成时先把颈根放在该套服装的肩线上，再用前襟遮住伸入领口的颈部，因此围巾、高领和敞领的露颈长度可以不同。导入的角色、玩家自设、舞台和图鉴复用同一套组合。
+
+### 拆分头部与五官的生成提示词
+
+- 在六款原始头部图集上编辑，保留三列两行、六款发型、脸部轮廓、颈部对齐位置和角度。移除眉毛、眼睛、鼻与嘴。脸部保留连续肤色色块，耳部与颈部保留原有阴影，输出透明背景。
+- 创建三列四行透明五官图集。第一行分别是平眉、细挑眉、浓眉，第二行是自然眼、细长眼、圆杏眼，第三行是小巧鼻、挺直鼻、短翘鼻，第四行是自然、上扬与薄唇。眉和眼成对，近侧较大，视线水平朝画面右方。哑光炭灰、米白与暖灰，纯色平涂，部件之间留下透明间距。
+- 创建三列四行透明嘴形图集。三列保留三种唇形，四行分别描绘微笑、忧虑、惊讶张口和坚定抿唇。保持相同视角，唇部用低饱和暖棕色块表示。
+
+### 编辑器插画
+
+试衣间使用空舞台裁衣工坊插画。浅色屏风居中，远处衣架、布帘和人台由灰蓝、亚麻白与低饱和青灰色块拼接。章节插画采用横向三联构图，分别绘制山间河谷、裁衣人台与案上的旧信，拆分成三张可独立裁切的配图。
+
+四格总览插画使用以下提示词创作，四幅成品存放在 `public/art/ui/cover-*.webp`。
+
+> 绘制四幅无字横向插画，低饱和灰蓝、炭黑、石绿与亚麻白，用大块平涂和克制的纸张颗粒统一画面。左上为并肩的两位角色，右上为群山之间的铁路桥，左下为钥匙与怀表的静物，右下为空白笔记本与笔。四格独立构图，无边框、标号或界面元素。
 
 ### 发型与头部
 
 > Original angular CHIBI visual novel paper doll sprite atlas. 3 columns by 2 rows, six separately isolated complete sprites on transparent background, equal cell grid, clear margins. Low saturation, charcoal, dusty sage, slate, stone cream. Modern stylish Japanese graphic novel, clean graphic flat colors with no outlines and one hard-edged cel shadow. Characterful angular shapes, NOT rounded mascots or babies, not puffy. The shared body proportions are 3.6 heads tall, broad graphic head with a tapered jawline, crisp shoulder and sleeve shapes, compact hands and feet. Eye-level, mild 15-degree turn to screen right, gaze horizontally forward to the side, no raised chin, pupils aligned horizontally. No glow, no halo, no ground, no frames, text or annotations.Exactly six HEAD AND SHORT NECK pieces ONLY with six hairstyles, no clothes or shoulders. Make each individual visually recognizable in silhouette. All hair medium/dark NEUTRAL CHARCOAL gray (player recolors). Use angular blade-like flat hair clumps, no fluffy circles. Design 1 cropped pixie, sharper upturned alert eyes; 2 clean side part, narrow observant eyes, square jaw; 3 straight asymmetric chin bob, composed almond eyes; 4 short jagged tousled fringe, mischievous eyebrows; 5 angular folded twin knots, focused eyes; 6 angular low ponytail, long reserved gaze. All eyes SIMPLE graphic upper lid, matte flat dark iris and ivory white, no highlights or iris texture. Nose is a flat small wedge, mouth a confident short mark. Unique faces but all neutral, listening. Show only one ear, both eyes clearly visible. Keep heads upright and both eye lines level. Short skin neck stubs centered beneath head for attachment.
+
+### 分性别衣橱与平视素材
+
+发型和服装以稳定的编号保存。男女各有三款可选发型。已下架的高束发髻在旧存档中回退为侧分短发。虹膜使用独立着色区域，换瞳色时保留原图的眼形、眼线和眼白。
+
+- `face/eyes-0.webp` 至 `face/eyes-2.webp`。保持自然眼、细长眼和圆杏眼三种轮廓，虹膜放回眼裂中部略偏前的位置，两侧都保留眼白。近眼大，远眼小，双眼在水平方向沿鼻尖朝向看。保留低饱和深色上眼睑与亚麻白眼白。由透明图集分别导出三张。
+- `ui/cover-roles.webp`。沿用原始四格插画的左上格。女孩抬眼望向站务员，站务员低头回望；这张封面独立于舞台的视线设定。
 
 ### 现代服装
 

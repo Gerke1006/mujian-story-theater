@@ -1,8 +1,11 @@
-import { defaultAvatar } from "../shared/catalog.mjs";
+import { defaultAvatar, expressions } from "../shared/catalog.mjs";
 export type Avatar = typeof defaultAvatar;
+export type RoleSpec = { id: string; name: string; description: string; look: Avatar; present: boolean };
+export type PropSpec = { name: string; qty: number; holder: string; use: string; properties: string; worldLink: string; roleIds: string[]; characterLink?: string };
 export type Spec = {
   id?: string;
   title: string;
+  tags?: string[];
   theme: string;
   original: string;
   world: string;
@@ -11,8 +14,15 @@ export type Spec = {
   items: string;
   opening: string;
   secrets: string;
+  supplement?: string;
   conflicts: string[];
   builtin?: boolean;
+  draft?: boolean;
+  draftReason?: string;
+  pendingImport?: boolean;
+  roles?: RoleSpec[];
+  props?: PropSpec[];
+  initialScene?: number;
 };
 export type Config = { base: string; model: string; hasKey: boolean };
 export type Card = {
@@ -22,7 +32,7 @@ export type Card = {
   turn: number;
   updated: number;
 };
-export type Library = { templates: Spec[]; runs: Card[]; config: Config };
+export type Library = { examples?: Spec[]; templates: Spec[]; runs: Card[]; config: Config };
 export type Actor = {
   name: string;
   description: string;
@@ -30,9 +40,11 @@ export type Actor = {
   facts: string[];
   look: Avatar;
 };
+export type Expression = (typeof expressions)[number];
 export type Entry = {
+  theme?: string;
   input: string;
-  lines: { speaker: string; text: string }[];
+  lines: { speaker: string; text: string; expression?: Expression }[];
   scene: number;
   stage: string[];
   choices: string[];
@@ -45,7 +57,7 @@ export type Run = {
   theme: string;
   player: Avatar | null;
   characters: Actor[];
-  items: { name: string; qty: number; use: string }[];
+  items: { name: string; qty: number; use: string; properties?: string }[];
   scene: number;
   history: Entry[];
 };

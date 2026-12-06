@@ -1,0 +1,136 @@
+.modal.folio {
+  --folio-ink: #29323d;
+  --folio-muted: #596371;
+  --folio-rule: #62677155;
+  --folio-blue: #354b60;
+  width: min(1090px, 94vw);
+  height: min(685px, 88dvh);
+  max-width: none;
+  max-height: none;
+  color-scheme: light;
+  color: var(--folio-ink);
+  font-family: var(--story-font);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: 0 20px 80px #10151eb0;
+  overflow: hidden;
+}
+.modal.folio::backdrop { background: #101822bb; backdrop-filter: blur(4px); }
+.folio .dialog-in { height: 100%; padding: 0; }
+.folio .dialog-head { margin: 0; }
+.folio .dialog-head h2 {
+  position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden;
+}
+.folio .dialog-head button {
+  position: absolute; z-index: 5; right: 3.8%; top: 5.2%;
+  width: 34px; height: 34px; padding: 0;
+  color: var(--folio-ink); background: #ecebe4db; border: 1px solid var(--folio-rule); border-radius: 50%;
+}
+.folio button { color: inherit; }
+.folio button:focus-visible { outline: 2px solid #506981; outline-offset: -2px; }
+.folio-spread { height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.folio-leaf {
+  min-height: 0; min-width: 0; padding: clamp(30px, 5.8vh, 65px) 9% clamp(30px, 5vh, 52px);
+  display: flex; flex-direction: column; gap: 20px; overflow: hidden;
+}
+.folio-leaf:first-child { padding-left: 10%; }
+.folio-leaf:last-child { padding-right: 10%; }
+.folio header { background: none; border: 0; }
+.folio-heading small, .turn-pager span {
+  color: var(--folio-muted); font: 12px/1.6 var(--story-font); letter-spacing: .06em;
+}
+.folio .folio-heading { padding: 0 24px 16px 0; border-bottom: 1px solid var(--folio-rule); }
+.folio-heading h3 { font: 600 clamp(27px,3vw,40px)/1.2 var(--story-font); letter-spacing: .09em; margin-top: 8px; }
+.folio-leaf h4 { color: var(--folio-blue); font-size: 15px; letter-spacing: .08em; margin: 22px 0 8px; }
+.folio-leaf h4:first-child { margin-top: 0; }
+.leaf-scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #959797 transparent; overscroll-behavior: contain; }
+.folio p, .fact-list li { font-size: 16px; line-height: 1.85; overflow-wrap: anywhere; }
+.fact-list { list-style: none; margin: 0; padding: 0; }
+.fact-list li { position: relative; padding: 6px 0 8px 16px; }
+.fact-list li::before { content: ""; width: 4px; height: 4px; transform: rotate(45deg); background: #747e83; position: absolute; left: 1px; top: 19px; }
+.turn-pager { display: flex; align-items: center; justify-content: space-between; padding-top: 7px; border-top: 1px solid var(--folio-rule); }
+@media (max-width: 680px) {
+  .modal.folio { height: 86dvh; overflow: auto; }
+  .folio-spread { display: flex; flex-direction: column; }
+  .folio-leaf { overflow: visible; flex-shrink: 0; padding: 22px 7% !important; }
+  .folio .leaf-scroll { max-height: 52vh; }
+
+}
+
+
+.folio-shell { position: relative; height: 100%; perspective: 1600px; }
+.folio-spread { position: relative; isolation: isolate; }
+.folio-spread::before, .folio-spread::after {
+  content: ""; position: absolute; inset-block: 0; width: 50%; z-index: -1;
+  background-image: url("/art/ui/casebook.webp"); background-repeat: no-repeat;
+}
+/* The painted fold sits at 40.8% of the atlas. Fit each leaf to half the spread. */
+.folio-spread::before { left: 0; background-size: 245.1% 100%; background-position: left; transform-origin: right; }
+.folio-spread::after { right: 0; background-size: 168.92% 100%; background-position: right; transform-origin: left; }
+
+
+.turn-pager button { color: var(--folio-blue); background: transparent; border: 0; padding: 6px 12px; }
+.turn-pager button:hover { background: #68778620; }
+.journal-spread {
+  --inset: clamp(22px,3.6vw,54px);
+  grid-column: 1 / -1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  padding: clamp(30px,5.6vh,52px) var(--inset) clamp(25px,4vh,42px);
+}
+.journal-heading { display: flex; align-items: baseline; gap: 15px; margin-bottom: 17px; }
+.journal-heading h3 { font: 600 clamp(25px,2.7vw,36px)/1.3 var(--story-font); }
+.journal-heading small { color: var(--folio-muted); }
+.journal-window { flex: 1; min-height: 0; overflow: clip; }
+.journal-columns {
+  height: 100%; column-count: 2; column-fill: auto; column-gap: calc(2 * var(--inset));
+  overflow-wrap: anywhere; text-align: start; user-select: text;
+}
+.journal-round h4 {
+  break-after: avoid; padding-top: 12px; margin: 12px 0 8px;
+  border-top: 1px solid var(--folio-rule); color: var(--folio-blue); font-size: 14px;
+}
+.journal-round:first-child h4 { margin-top: 0; }
+.journal-round p { margin: 0 0 8px; font-size: 16px; line-height: 1.75; white-space: pre-wrap; orphans: 1; widows: 1; }
+.journal-round b { font-size: .88em; margin-right: .8em; color: var(--folio-blue); }
+.journal-spread .turn-pager { margin-top: 12px; border-top: 0; }
+.turn-overlay { position: absolute; inset: 0; perspective: 1600px; pointer-events: none; }
+.turn-sheet { position: absolute; inset-block: 0; width: 50%; transform-style: preserve-3d; }
+.turn-sheet.forward { left: 50%; transform-origin: left center; }
+.turn-sheet.backward { right: 50%; transform-origin: right center; }
+.turn-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: #e8e4d9; }
+.turn-face.reverse { transform: rotateY(180deg); }
+.turn-face .folio-spread { width: 200%; }
+.turn-face.right .folio-spread { margin-left: -100%; }
+@media (min-width:681px) and (prefers-reduced-motion:no-preference) {
+  .folio-shell > .folio-spread::before { animation: open-left 460ms ease-out both; }
+  .folio-shell > .folio-spread::after { animation: open-right 460ms ease-out both; }
+  .folio-shell > .folio-spread > * { animation: show-ink 460ms ease-out both; }
+  @keyframes open-left { from { transform: perspective(1200px) rotateY(82deg); filter: brightness(.65); } }
+  @keyframes open-right { from { transform: perspective(1200px) rotateY(-82deg); filter: brightness(.65); } }
+  @keyframes show-ink { 0%,35% { opacity: 0; } to { opacity: 1; } }
+}
+@media (max-width:680px) {
+  .folio-shell { background: #e8e4d9; }
+  .journal-spread { height: 100%; }
+  .journal-columns { column-count: 1; }
+}
+
+.portrait-spread { grid-column:1 / -1; min-height:0; display:flex; flex-direction:column; gap:14px; padding: clamp(32px,5.8vh,65px) 5% clamp(28px,5vh,52px); }
+.portrait-spread > .folio-heading { width:46%; }
+.portrait-pages { flex:1; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10%; }
+.portrait-gallery { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.portrait-entry, .archive-back, .inventory-ledger button { background: transparent; color: var(--folio-ink); }
+.portrait-entry { position: relative; min-width: 0; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 1px; align-items: stretch; }
+.portrait-entry:hover, .portrait-entry:focus-visible { background: #56697812; }
+.archive-photo { width: 100%; min-height: 0; display: grid; place-items: center; }
+.archive-photo .portrait { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.portrait-detail .archive-photo { flex: 1; }
+.archive-back { align-self: start; border: 0; font-family: var(--story-font); font-size: 16px; padding: 5px 0; }
+.inventory-ledger { flex: 1; }
+.inventory-ledger button { display: flex; width: 100%; text-align: start; padding: 16px 6px; border: 0; border-bottom: 1px solid var(--folio-rule); border-radius: 0; gap: 10px; }
+.inventory-ledger button span { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 18px/1.4 var(--story-font); }
+.inventory-ledger button small { white-space: nowrap; }
+.inventory-ledger button[aria-pressed="true"], .inventory-ledger button:hover { background: #596e8017; }
+.ledger-prompt { margin: auto; color: var(--folio-muted); }
+.folio-heading h3 { overflow-wrap: anywhere; }
+@media (max-width:680px) { .portrait-gallery, .portrait-detail .archive-photo { min-height: 230px; max-height: 38dvh; } .portrait-gallery[data-count="0"] { min-height: 0; } }

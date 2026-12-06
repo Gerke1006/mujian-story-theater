@@ -1,5 +1,12 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 const icons: Record<string, ReactNode> = {
+  moon: <path d="M20.5 13.3A8.5 8.5 0 0 1 10.7 3.5a8.5 8.5 0 1 0 9.8 9.8Z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19" />
+    </>
+  ),
   book: (
     <>
       <path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14" />
@@ -43,6 +50,7 @@ const icons: Record<string, ReactNode> = {
       <path d="M4 21a8 8 0 0 1 16 0" />
     </>
   ),
+  journal: <><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v18m3-13h5m-5 4h4" /></>,
   save: <path d="M5 3h14v18l-7-4-7 4z" />,
   clock: (
     <>
@@ -102,11 +110,19 @@ export function Modal({
   close,
   children,
   wide = false,
+  folio = false,
+  cover,
+  back,
+  atelier = false, hideTitle = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   wide?: boolean;
+  folio?: boolean;
+  cover?: "world" | "props";
+  back?: { label: string; action: () => void };
+  atelier?: boolean; hideTitle?: boolean;
 }) {
   const id = useId(),
     ref = useRef<HTMLDialogElement>(null);
@@ -118,21 +134,28 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={"modal " + (wide ? "wide" : "")}
-      aria-labelledby={id}
+      className={"modal " + (folio ? "folio" : wide ? "wide" : "")}
+      aria-labelledby={hideTitle ? undefined : id}
+      aria-label={hideTitle ? title : undefined}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (back) back.action();
+        else close();
       }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
     >
       <div className="dialog-in">
-        <div className="dialog-head">
-          <h2 id={id}>{title}</h2>
-          <button className="icon" onClick={close} aria-label="关闭">
-            <I n="x" />
+        <div className={"dialog-head" + (cover ? " painted-heading" : "")}>
+          {cover && <img src={"/art/ui/chapter-" + cover + ".webp"} alt="" />}
+          {back && <button className="back-to-chapters" onClick={back.action}><I n="left" size={16}/>{back.label}</button>}
+          {!hideTitle && <h2 id={id}>{title}</h2>}
+          <button className={atelier ? "atelier-close" : "icon"} onClick={close} aria-label="关闭">
+            {atelier ? <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">
+              <path fill="#abb0b5" d="m5 7 3-3 19 20-3 3z"/>
+              <path fill="#f6f6f4" d="m24 4 3 3L8 27l-3-3z"/>
+            </svg> : <I n="x" />}
           </button>
         </div>
         {children}

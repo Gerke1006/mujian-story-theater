@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
+import { defaultAvatar, expressions } from "../shared/catalog.mjs";
 import anchors from "./anchors.json";
-import type { Avatar } from "./types";
+import type { Avatar, Expression } from "./types";
 const images = new Map<string, Promise<HTMLImageElement>>();
 function image(name: string) {
   let result = images.get(name);
@@ -18,205 +19,204 @@ function image(name: string) {
   }
   return result;
 }
+// Landmarks use the 512px head plates. The left eye is nearer the viewer.
 const heads = [
-  {
-    neck: [247, 477],
-    eyes: [303, 296],
-    brow: [302, 254],
-    nose: [353, 344],
-    mouth: [329, 390],
-  },
-  {
-    neck: [223, 477],
-    eyes: [291, 294],
-    brow: [292, 252],
-    nose: [340, 345],
-    mouth: [315, 389],
-  },
-  {
-    neck: [222, 480],
-    eyes: [284, 295],
-    brow: [286, 251],
-    nose: [339, 346],
-    mouth: [311, 392],
-  },
-  {
-    neck: [248, 472],
-    eyes: [306, 298],
-    brow: [306, 257],
-    nose: [359, 343],
-    mouth: [329, 390],
-  },
-  {
-    neck: [245, 476],
-    eyes: [300, 293],
-    brow: [301, 257],
-    nose: [352, 343],
-    mouth: [331, 389],
-  },
-  {
-    neck: [236, 473],
-    eyes: [315, 294],
-    brow: [315, 250],
-    nose: [373, 343],
-    mouth: [346, 390],
-  },
+  { neck: [247, 479], near: 254, far: 389, eyeY: 297, nose: [352,345], mouth: [329,391] },
+  { neck: [223, 479], near: 231, far: 377, eyeY: 295, nose: [341,343], mouth: [315,390] },
+  { neck: [232, 480], near: 225, far: 367, eyeY: 299, nose: [339,345], mouth: [312,391] },
+  { neck: [250, 474], near: 258, far: 389, eyeY: 299, nose: [356,345], mouth: [329,391] },
+  { neck: [245, 474], near: 244, far: 385, eyeY: 298, nose: [352,344], mouth: [332,390] },
+  { neck: [239, 474], near: 262, far: 404, eyeY: 298, nose: [369,345], mouth: [346,391] },
 ];
-const skinOffsets = [
-  [17, 16, 17],
-  [0, 0, 0],
-  [-31, -36, -38],
-  [-77, -81, -80],
-];
-const hairMasks = new Map<string, Uint8Array>();
+const skinOffsets = [[17,16,17], [0,0,0], [-31,-36,-38], [-77,-81,-80]];
+const painted = new Map<string, HTMLCanvasElement>();
+const skinMasks = new Map<number, HTMLCanvasElement>();
 
-// Follow connected hair pigment from the crown, including bangs crossing the face.
-function hairMask(key: string, pixels: ImageData, style: number) {
-  const existing = hairMasks.get(key);
-  if (existing) return existing;
-  const { width, height, data } = pixels;
-  // Eye ink sometimes touches a fringe. Protect each eye separately.
-  const eyes = [
-    [254, 296, 57, 34, 389, 299, 32, 29],
-    [231, 294, 61, 30, 377, 297, 33, 26],
-    [226, 297, 65, 29, 369, 302, 27, 25],
-    [258, 298, 55, 30, 389, 302, 30, 26],
-    [242, 294, 59, 31, 385, 297, 32, 29],
-    [261, 294, 58, 32, 407, 298, 32, 29],
-  ][style];
-  const mask = new Uint8Array(width * height);
-  const queue = new Int32Array(mask.length);
-  let read = 0,
-    write = 0;
-  function visit(i: number) {
-    if (mask[i] || i < 0 || i >= mask.length) return;
-    const k = i * 4;
-    const r = data[k],
-      g = data[k + 1],
-      b = data[k + 2];
-    if (
-      data[k + 3] < 8 ||
-      r >= 140 ||
-      Math.abs(r - g) > 8 ||
-      Math.abs(g - b) > 7
-    )
-      return;
-    const x = i % width,
-      y = Math.floor(i / width);
-    for (const at of [0, 4]) {
-      if (
-        ((x - eyes[at]) / eyes[at + 2]) ** 2 +
-          ((y - eyes[at + 1]) / eyes[at + 3]) ** 2 <=
-        1
-      )
-        return;
-    }
-    mask[i] = 1;
-    queue[write++] = i;
-  }
-  for (let i = 0; i < width * Math.floor(height * 0.4); i++) visit(i);
-  while (read < write) {
-    const i = queue[read++];
-    if (i % width) visit(i - 1);
-    if (i % width !== width - 1) visit(i + 1);
-    visit(i - width);
-    visit(i + width);
-  }
-  hairMasks.set(key, mask);
-  return mask;
+function surface(width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
 }
-function layer(img: HTMLImageElement, look: Avatar, isHead: boolean) {
-  const c = document.createElement("canvas");
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.drawImage(img, 0, 0);
-  const pixels = g.getImageData(0, 0, c.width, c.height),
-    raw = pixels.data;
-  const rgb = [1, 3, 5].map((n) => parseInt(look.color.slice(n, n + 2), 16)),
-    tone = skinOffsets[look.skin],
-    land = heads[look.hair];
-  const mask = isHead ? hairMask(img.src, pixels, look.hair) : undefined;
-  for (let i = 0; i < raw.length; i += 4) {
-    if (raw[i + 3] < 2) continue;
-    const r = raw[i],
-      green = raw[i + 1],
-      b = raw[i + 2],
-      x = (i / 4) % c.width,
-      y = Math.floor(i / 4 / c.width);
-    const hand =
-      y > c.height * 0.34 &&
-      y < c.height * 0.68 &&
-      (x < c.width * 0.28 || x > c.width * 0.72);
-    const lowerLeg =
-      look.outfit === 0 && y > c.height * 0.57 && y < c.height * 0.89;
-    if (mask?.[i / 4]) {
-      for (let j = 0; j < 3; j++) raw[i + j] = rgb[j] + (r - 65) * 0.75;
-    } else if (
-      (isHead || hand || lowerLeg) &&
-      r > 110 &&
-      r - green > 7 &&
-      green - b > 3 &&
-      r - green < 66
-    ) {
-      for (let j = 0; j < 3; j++) raw[i + j] += tone[j];
+
+// The iris is the neutral midtone between the charcoal lid and the ivory sclera.
+// Keep the original alpha and restrict anti-aliasing to the rim of that midtone.
+const eyeMasks = new WeakMap<HTMLImageElement, Float32Array>();
+const eyeArt = new Map<string, HTMLCanvasElement>();
+function coloredEyes(img:HTMLImageElement, index:number, color:string = defaultAvatar.eyeColor) {
+  if (color.toLowerCase() === defaultAvatar.eyeColor) return img;
+  const key = index+"/"+color;
+  const hit = eyeArt.get(key);
+  if (hit) return hit;
+  const canvas=surface(img.naturalWidth,img.naturalHeight), ctx=canvas.getContext("2d")!;
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height), raw=pixels.data, width=canvas.width;
+  let mask=eyeMasks.get(img);
+  if (!mask) {
+    const n=width*canvas.height, seed=new Uint8Array(n);
+    for (let i=0;i<n;i++) {
+      const j=i*4, r=raw[j], g=raw[j+1], b=raw[j+2];
+      if(raw[j+3]>180 && r>=91 && r<=110 && Math.max(r,g,b)-Math.min(r,g,b)<8) seed[i]=1;
     }
-  }
-  if (isHead) {
-    // Independently reshape each baked feature inside its own feathered region.
-    const source = new Uint8ClampedArray(raw);
-    const features: [number, number[], number, number, number, number][] = [
-      [look.brow, land.brow, 120, 20, 1, 0.35],
-      [look.eyes, land.eyes, 124, 30, 1, 0.5],
-      [look.nose, land.nose, 23, 26, 0.55, 1.16],
-      [look.mouth, land.mouth, 37, 15, 1.3, 0.8],
-    ];
-    for (const [enabled, [cx, cy], rx, ry, sx, sy] of features) {
-      if (!enabled) continue;
-      for (let y = Math.max(0, cy - ry); y < cy + ry; y++)
-        for (let x = Math.max(0, cx - rx); x < cx + rx; x++) {
-          const dx = x - cx,
-            dy = y - cy,
-            weight = Math.max(0, 1 - (dx / rx) ** 4 - (dy / ry) ** 4);
-          const shift =
-            rx === 37 ? (dx / rx) ** 2 * 8 : rx === 120 ? (dx / rx) * 5 : 0;
-          const xx = Math.round(x + dx * (1 / sx - 1) * weight),
-            yy = Math.round(y + (dy * (1 / sy - 1) + shift) * weight);
-          const from = (yy * c.width + xx) * 4,
-            to = (y * c.width + x) * 4;
-          for (let j = 0; j < 4; j++) raw[to + j] = source[from + j];
+    // Only the two solid iris regions are eligible. Ignore isolated antialiased outline pixels.
+    const regions:number[][]=[];
+    for(let i=0;i<n;i++) if(seed[i]===1) {
+      const group=[i]; seed[i]=2;
+      for(let k=0;k<group.length;k++) for(const j of [group[k]-1,group[k]+1,group[k]-width,group[k]+width])
+        if(seed[j]===1){seed[j]=2;group.push(j);}
+      if(group.length>100) regions.push(group);
+    }
+    mask=new Float32Array(n);
+    for(const region of regions.sort((a,b)=>b.length-a.length).slice(0,2)) {
+      for(const i of region) {
+        mask[i]=1;
+        for(const j of [i-1,i+1,i-width,i+width]) {
+          const r=raw[j*4];
+          if(raw[j*4+3]>0) mask[j]=Math.max(mask[j],Math.max(0,Math.min(1,(r-52)/47,(226-r)/127)));
         }
+      }
+    }
+    eyeMasks.set(img,mask);
+  }
+  const rgb=[1,3,5].map(k=>parseInt(color.slice(k,k+2),16));
+  for(let i=0;i<mask.length;i++) if(mask[i]) {
+    for(let ch=0;ch<3;ch++) raw[4*i+ch]+=mask[i]*(rgb[ch]-[99,98,98][ch]);
+  }
+  ctx.putImageData(pixels,0,0);
+  if(eyeArt.size>47) eyeArt.delete(eyeArt.keys().next().value!);
+  eyeArt.set(key,canvas); return canvas;
+}
+export function EyeSample({index,color}:{index:number;color:string}) {
+  const ref=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    let live=true;
+    image("face/eyes-"+index).then(img=>{
+      if(!live || !ref.current)return;
+      const ctx=ref.current.getContext("2d")!;
+      ctx.clearRect(0,0,528,168);ctx.drawImage(coloredEyes(img,index,color),0,0,528,168);
+    }).catch(()=>{});
+    return ()=>{live=false;};
+  },[index,color]);
+  return <canvas ref={ref} aria-hidden="true" width={528} height={168}/>;
+}
+
+function tint(img: HTMLImageElement, look: Avatar, isHead: boolean) {
+  const key = isHead ? `head/${look.hair}/${look.color}/${look.skin}` : `body/${look.outfit}/${look.skin}`;
+  const cached = painted.get(key);
+  if (cached) return cached;
+  const canvas = surface(img.naturalWidth, img.naturalHeight);
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(img, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const raw = pixels.data;
+  const mask = isHead && !skinMasks.has(look.hair) ? ctx.createImageData(canvas.width, canvas.height) : null;
+  const hair = [1,3,5].map(start => parseInt(look.color.slice(start, start + 2), 16));
+  const tone = skinOffsets[look.skin] || skinOffsets[1];
+  for (let i = 0; i < raw.length; i += 4) {
+    if (!raw[i + 3]) continue;
+    const red = raw[i], green = raw[i + 1], blue = raw[i + 2];
+    const skin = red > 110 && red - green > 7 && green - blue > 3 && red - green < 66;
+    if (isHead && mask && skin) mask.data[i+3] = raw[i+3];
+    if (isHead && !skin && red < 155) {
+      for (let c=0;c<3;c++) raw[i+c] = hair[c] + (red - 65) * 0.75;
+    } else if (skin) {
+      const x = (i / 4) % canvas.width / canvas.width, y = Math.floor(i / 4 / canvas.width) / canvas.height;
+      if (isHead || (y > .34 && y < .68 && (x < .28 || x > .72)) || (look.outfit === 0 && y > .57 && y < .89))
+        for (let c=0;c<3;c++) raw[i+c] += tone[c];
     }
   }
-  g.putImageData(pixels, 0, 0);
-  return c;
+  ctx.putImageData(pixels, 0, 0);
+  if (mask) {
+    const exposed = surface(canvas.width, canvas.height);
+    exposed.getContext("2d")!.putImageData(mask, 0, 0);
+    skinMasks.set(look.hair, exposed);
+  }
+  if (painted.size >= 32) painted.delete(painted.keys().next().value!);
+  painted.set(key, canvas);
+  return canvas;
 }
-export function Portrait({ look }: { look: Avatar }) {
+
+function composeHead(base: HTMLImageElement, parts: HTMLImageElement[], look: Avatar, mood: Expression) {
+  const plate = tint(base, look, true);
+  const canvas = surface(plate.width, plate.height);
+  const ctx = canvas.getContext("2d")!;
+  const land = heads[look.hair];
+  const scale = (land.far - land.near) / 139;
+  const left = land.near - 63 * scale;
+  const browLift = { 平静: 0, 微笑: -2, 担忧: -5, 惊讶: -12, 坚定: 4 }[mood];
+  ctx.drawImage(parts[0], left, land.eyeY - 41 + browLift - 42 * scale, 264 * scale, 84 * scale);
+  ctx.drawImage(coloredEyes(parts[1],look.eyes,look.eyeColor), left, land.eyeY - 42 * scale, 264 * scale, 84 * scale);
+  const place = (part: HTMLImageElement, center: number[], width: number) => {
+    const height = width * part.naturalHeight / part.naturalWidth;
+    ctx.drawImage(part, center[0] - width/2, center[1] - height/2, width, height);
+  };
+  place(parts[2], land.nose, [16,15,21][look.nose]);
+  place(parts[3], land.mouth, (mood === "惊讶" ? [22,24,18] : [32,38,26])[look.mouth]);
+  // Clip only the feature layer to exposed skin. The fringe naturally covers the far brow and eye.
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(skinMasks.get(look.hair)!, 0, 0);
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.drawImage(plate, 0, 0);
+  return canvas;
+}
+export function Portrait({ look, expression = "平静" }: { look: Avatar; expression?: Expression }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let active = true;
-    Promise.all([image("head-" + look.hair), image("outfit-" + look.outfit)])
-      .then(([head, body]) => {
+    const emotion = Math.max(0, expressions.indexOf(expression));
+    const mouth = "face/mouth-" + look.mouth + (emotion ? "-" + emotion : "");
+    Promise.all([image("head-" + look.hair), image("outfit-" + look.outfit),
+      image("face/brow-" + look.brow), image("face/eyes-" + look.eyes), image("face/nose-" + look.nose), image(mouth)])
+      .then(([head, body, ...parts]) => {
         if (!active || !ref.current) return;
+        ref.current.setAttribute("aria-label", "角色立绘");
         const g = ref.current.getContext("2d")!;
+        g.setTransform(2, 0, 0, 2, 0, 0);
         g.clearRect(0, 0, 360, 690);
-        const a = anchors[look.outfit],
-          size = 218,
-          neck = heads[look.hair].neck,
-          collar = 200,
-          h = 475,
-          w =
-            h *
-            a.aspect *
-            (look.gender === "男" ? 1.065 : look.gender === "女" ? 0.945 : 1);
+        const { left, front, right, seat } = anchors[look.outfit];
+        const stature = look.gender === "女" ? 0.94 : 1;
+        const headSize = 218 * stature;
+        const headScale = headSize / 512;
+        const bodyHeight = 475 * stature;
+        const bodyScaleY = bodyHeight / body.naturalHeight;
+        const bodyScaleX =
+          bodyScaleY *
+          (look.gender === "女" ? 0.99 : 1.065);
+        const collarTop = 675 - bodyHeight;
+        const bodyLeft = 180 - ((left[0] + right[0]) / 2) * bodyScaleX;
+        const [neckX, neckY] = heads[look.hair].neck;
+        // The neck meets the torso above the shoulders; an asymmetric lapel can open farther forward.
+        const neckCenter = bodyLeft + seat[0] * bodyScaleX;
+        const headLeft = neckCenter - neckX * headScale;
+        const neckBase = collarTop + seat[1] * bodyScaleY;
+        const headTop = neckBase - neckY * headScale;
+        const headLayer = composeHead(head, parts, look, expression);
+        g.drawImage(headLayer, headLeft, headTop, headSize, headSize);
         g.drawImage(
-          layer(head, look, true),
-          180 - (neck[0] * size) / 512,
-          collar + 7 - (neck[1] * size) / 512,
-          size,
-          size,
+          tint(body, look, false),
+          bodyLeft,
+          collarTop,
+          body.naturalWidth * bodyScaleX,
+          bodyHeight,
         );
-        g.drawImage(layer(body, look, false), 180 - w * a.x, collar, w, h);
+        // The back of the collar sits behind the neck. The front edge covers its base.
+        g.save();
+        g.beginPath();
+        g.moveTo(bodyLeft + left[0] * bodyScaleX, collarTop - 2);
+        g.lineTo(bodyLeft + left[0] * bodyScaleX, collarTop + left[1] * bodyScaleY);
+        g.lineTo(
+          bodyLeft + front[0] * bodyScaleX,
+          collarTop + front[1] * bodyScaleY,
+        );
+        g.lineTo(
+          bodyLeft + right[0] * bodyScaleX,
+          collarTop + right[1] * bodyScaleY,
+        );
+        g.lineTo(bodyLeft + right[0] * bodyScaleX, collarTop - 2);
+        g.closePath();
+        g.clip();
+        g.drawImage(headLayer, headLeft, headTop, headSize, headSize);
+        g.restore();
       })
       .catch(() => {
         if (active && ref.current)
@@ -225,13 +225,13 @@ export function Portrait({ look }: { look: Avatar }) {
     return () => {
       active = false;
     };
-  }, [look]);
+  }, [look, expression]);
   return (
     <canvas
       ref={ref}
       className="portrait"
-      width={360}
-      height={690}
+      width={720}
+      height={1380}
       role="img"
       aria-label="角色立绘"
     />

@@ -14,13 +14,33 @@ import {
   publicRun,
 } from "../server/engine.mjs";
 import { advance, chat } from "../server/director.mjs";
+import { modelSheets } from "../server/setting.mjs";
+import { openStore } from "../server/store.mjs";
 
 const rail = builtins[0];
+test("旧体型在模板、故事与命名读档中兼容，保留原来的五官组合", t => {
+  const dir = mkdtempSync(join(tmpdir(), "gezhi-appearance-"));
+  const store = openStore(dir);
+  t.after(() => { store.db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const spec = structuredClone(rail);
+  spec.roles[0].look = { ...defaultAvatar, gender: "中性", eyes: 2, mouth: 1 };
+  store.template(spec);
+  const old = builtinStart(spec, null);
+  old.player = { ...spec.roles[0].look };
+  old.characters[0].look = { ...spec.roles[0].look };
+  store.create(old);
+  store.save(old, "旧版快照");
+  const expected = { ...spec.roles[0].look, gender: "男" };
+  assert.deepEqual(store.templates()[0].roles[0].look, expected);
+  assert.deepEqual(store.current(old.id).characters[0].look, expected);
+  const [slot] = store.saves(old.id);
+  assert.deepEqual(store.restore(old.id, slot.id, old.version).player, expected);
+});
 function proposal(i) {
   return {
     scene: i === 17 ? 2 : 0,
     stage: ["程渡"],
-    lines: [{ speaker: "程渡", text: "我记得我们的约定。" }],
+    lines: [{ speaker: "程渡", text: "我记得我们的约定。", expression: "坚定" }],
     choices: ["观察站台", "询问程渡"],
     moves: [],
     newItems: [],
@@ -37,7 +57,7 @@ async function listen(server) {
 }
 test("20 轮通过兼容端点，验证独立模板、道具、秘密、重连和读档", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "mujian-test-"));
-  let generated = 0,
+  let generated = 0, preparations = 0,
     fail = false,
     lastContext;
   const remote = createServer(async (req, res) => {
@@ -57,16 +77,21 @@ test("20 轮通过兼容端点，验证独立模板、道具、秘密、重连�
       answer = {
         ...rail,
         title: "自制站台",
-        characters: [{ name: "程渡", appearance: "制服" }],
+        supplement: "叙述使用第一人称，每幕只公开一项新线索。",
+        cast: [{ name: "程渡", description: "制服", look: defaultAvatar, present: true }],
+        stock: [{ name: "名册", owner: "程渡", qty: 1, use: "登记", properties: "蓝布装订",
+          worldLink: "末班后方可签名", characterLink: "前任值班员的临别赠礼", relatedCharacters: ["程渡"] }],
         conflicts: ["钥匙同时属于两人"],
         original: "ignored",
       };
     else if (task.includes("对照原文校对")) answer = { conflicts: [] };
-    else if (task.includes("开局清单"))
+    else if (task.includes("开局清单")) {
+      preparations++;
       answer = {
         cast: [{ name: "程渡", description: "制服", look: defaultAvatar }],
         items: [],
       };
+    }
     else if (task.includes("审稿人")) answer = { ok: true, reason: "" };
     else {
       lastContext = data;
@@ -92,7 +117,7 @@ test("20 轮通过兼容端点，验证独立模板、道具、秘密、重连�
   });
   const upstream = await listen(remote);
   const { server, store } = makeApp(dir, (config, task, data, asJson) =>
-    chat(config, task, data, asJson, fail ? 15 : 5000),
+    chat(config, task, data, asJson, fail ? 15 : 5000), {examples:true},
   );
   const base = await listen(server);
   t.after(async () => {
@@ -125,11 +150,38 @@ test("20 轮通过兼容端点，验证独立模板、道具、秘密、重连�
   assert.equal((await call("library")).config.key, undefined);
   const parsed = await call("parse", { original: "我的原文与不可公开的伏笔" });
   assert.equal(parsed.original, "我的原文与不可公开的伏笔");
+  assert.equal(parsed.supplement, "叙述使用第一人称，每幕只公开一项新线索。");
   assert.equal(parsed.conflicts.length, 1);
-  assert.match(parsed.characters, /姓名 · 程渡/);
+  assert.equal(parsed.roles[0].name, "程渡");
+  assert.equal(parsed.props[0].holder, parsed.roles[0].id);
+  assert.deepEqual(parsed.props[0].roleIds, [parsed.roles[0].id]);
+  parsed.roles[0].name = "阿渡";
+  parsed.roles[0].look = { ...defaultAvatar, brow: 2, eyes: 1, nose: 2, mouth: 1 };
+  parsed.roles.push({ ...parsed.roles[0], id: "second", name: "未遇见的人", present: false });
+  parsed.opening = "你推开便利店的玻璃门。";
   const draft = await call("templates", { ...parsed, conflicts: [] });
-  const diy = await call("runs", { template: draft.id, player: defaultAvatar });
+  const diy = await call("runs", { template: draft.id, player: { ...defaultAvatar, eyes: 2 } });
+  assert.equal(diy.player.eyes, 2);
   assert.equal(diy.player.outfit, 4);
+  assert.equal(diy.theme, "city");
+  assert.equal(diy.scene, 1);
+  assert.deepEqual(diy.history[0].stage, ["阿渡"]);
+  assert.equal(diy.characters.length, 1);
+  assert.deepEqual(diy.characters[0].look, parsed.roles[0].look);
+  assert.deepEqual(diy.items, []);
+  const authored = context(store.current(diy.id), "查看名册");
+  assert.equal(authored.setting.supplement, parsed.supplement);
+  assert.equal(authored.stock[0].owner, "阿渡");
+  assert.deepEqual(authored.setting.initialItems[0].relatedCharacters, ["阿渡"]);
+  assert.equal(authored.setting.initialItems[0].worldLink, "末班后方可签名");
+  assert.equal(authored.setting.initialItems[0].characterLink, "前任值班员的临别赠礼");
+  assert.equal(authored.stock[0].properties, "蓝布装订");
+  assert.equal(preparations, 0, "已有角色卡的剧本应直接使用玩家捏好的立绘开局");
+  const oldTemplate = await call("templates", { ...rail, roles: undefined, props: undefined });
+  const legacy = await call("structure", oldTemplate);
+  assert.equal(legacy.roles[0].name, "程渡");
+  assert.equal(preparations, 1);
+  await call("templates", { ...draft, roles: [] }, false);
   await call("templates", { ...draft, rules: "修改后的设定" });
   assert.notEqual(store.current(diy.id).spec.rules, "修改后的设定");
   let r = await call("runs", { template: "rail" });
@@ -148,6 +200,7 @@ test("20 轮通过兼容端点，验证独立模板、道具、秘密、重连�
       version: r.version,
     });
     assert.equal(r.turn, i);
+    if (i !== 17) assert.equal(r.history.at(-1).lines[0].expression, "坚定");
     assert.equal(r.items.length, 0);
     if (i < 17) assert.equal(r.characters[0].facts.length, 0);
   }
@@ -168,6 +221,7 @@ test("20 轮通过兼容端点，验证独立模板、道具、秘密、重连�
   assert.equal(r.turn, 0);
   assert.ok(r.version > oldVersion);
   assert.deepEqual(r.items, before.items);
+  assert.deepEqual(r.history[0].lines, before.history[0].lines);
   assert.deepEqual(r.characters, before.characters);
   await call(
     route + "/turn",
@@ -237,4 +291,100 @@ test("非法物品流转、未出场发言、重复生成和世界规则审核",
   );
   assert.equal(publicRun(r).notes, undefined);
   assert.equal(context(r, "钥匙").stock[0].owner, "玩家");
+});
+
+test("长对白使用保存的摘要，保留最近对白、世界约束与存档原文", () => {
+  const r = builtinStart(rail, null);
+  const template = r.history[0];
+  r.history = Array.from({ length: 5 }, (_, i) => ({
+    ...template,
+    lines: [{ speaker: "程渡", text: String(i).repeat(2400) }],
+    recap: "第" + i + "轮的摘要",
+  }));
+  const ctx = context(r, "继续询问");
+  assert.equal(ctx.recent[0].recap, r.history[0].recap);
+  assert.deepEqual(ctx.recent.at(-1).lines, r.history.at(-1).lines);
+  assert.equal(ctx.setting.rules, r.spec.rules);
+  assert.equal(ctx.setting.secrets, r.spec.secrets);
+  assert.equal(r.history[0].lines[0].text.length, 2400);
+});
+
+test("无状态变化的简短回合可保存，类型错误仍会被拒绝", () => {
+  const r = builtinStart(rail, null);
+  const { scene, stage, lines, choices, recap } = proposal(1);
+  const reply = { scene, stage, lines, choices, recap };
+  assert.deepEqual(applyTurn(r, reply, "继续").items, r.items);
+  assert.throws(() => applyTurn(r, { ...reply, moves: "无" }, "继续"), /moves/);
+});
+
+test("跨题材场景保留旧版历史所在地点", () => {
+  const r = builtinStart(rail, null);
+  delete r.history[0].theme;
+  const next = applyTurn(r, { ...proposal(1), sceneTheme: "school", scene: 2 }, "走到放学路口");
+  assert.equal(next.theme, "school");
+  assert.equal(next.history[0].theme, "rail");
+  assert.equal(next.history[1].theme, "school");
+  assert.throws(() => applyTurn(r, { ...proposal(1), sceneTheme: "missing" }, "继续"), /场景/);
+});
+
+test("导入角色根据公开外貌原词和模型返回的选项名称匹配五官", () => {
+  const { roles } = modelSheets([
+    { name: "程渡", description: "细长眼，站务制服。", look: { eyes: 0, brow: "浓眉", mouth: "2" } },
+    { name: "舟白", description: "圆杏眼", look: { eyes: 1 } },
+  ], []);
+  assert.equal(roles[0].look.eyes, 1);
+  assert.equal(roles[0].look.brow, 2);
+  assert.equal(roles[0].look.mouth, 2);
+  assert.equal(roles[1].look.eyes, 2);
+});
+test("两套衣橱的编号互不重叠，导入和新角色只能使用对应衣橱，旧造型可照常读取", async () => {
+  const { wardrobeFor, dressForGender, builtins } = await import("../shared/catalog.mjs");
+  for (const key of ["hair","outfit"]) {
+    const m = wardrobeFor("男")[key], f = wardrobeFor("女")[key];
+    assert.ok(m.length && f.length && !m.some(id=>f.includes(id)));
+  }
+  for (const s of builtins) {
+    const look=s.roles[0].look, options=wardrobeFor(look.gender);
+    assert.ok(options.hair.includes(look.hair) && options.outfit.includes(look.outfit));
+  }
+  const changed=dressForGender({...defaultAvatar, color:"#bcbcbc", eyes:2},"女性");
+  assert.ok(wardrobeFor("女").hair.includes(changed.hair) && wardrobeFor("女").outfit.includes(changed.outfit));
+  assert.deepEqual([changed.color,changed.eyes],["#bcbcbc",2]);
+  const { roles }=modelSheets([{name:"阿宛",description:"旧版站务制服",look:{...defaultAvatar,gender:"女"}}],[]);
+  assert.deepEqual(roles[0].look,dressForGender(defaultAvatar,"女"));
+  const turn=applyTurn(builtinStart(rail,null),{...proposal(1),newCharacters:[{name:"苏未",description:"旅行者",look:{...defaultAvatar,gender:"女"}}]},"询问");
+  assert.equal(turn.characters.at(-1).look.outfit,changed.outfit);
+});
+
+test("自动保存保留半成品、同一份设定连续修改及待解析 Prompt，已开局的故事不受影响",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"gezhi-autosave-"));
+  const app=makeApp(dir,async()=>{ throw Error("草稿写入不需要模型"); });
+  const base=await listen(app.server);
+  t.after(async()=>{await new Promise(r=>app.server.close(r));app.store.db.close();rmSync(dir,{recursive:true,force:true});});
+  const post=async(path,data)=>{const r=await fetch(base+"/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});return {ok:r.ok,...await r.json()};};
+  const draft={id:crypto.randomUUID(),tags:[" 群像 ","慢热","群像"],theme:"rail",title:"",opening:"",roles:[{...rail.roles[0],look:{...defaultAvatar,hair:6,eyeColor:"#698CB4"},name:""}],props:[],conflicts:[],original:"  未完成的提示词\n",pendingImport:true};
+  assert.equal((await post("drafts",draft)).draft,true);
+  const recovered=app.store.templates()[0];
+  assert.equal(recovered.original,draft.original);
+  assert.deepEqual(recovered.tags,["群像","慢热"]);
+  assert.equal(recovered.roles[0].look.hair,defaultAvatar.hair);
+  assert.equal(recovered.roles[0].look.eyeColor,"#698cb4");
+  assert.deepEqual((await (await fetch(base+"/api/library")).json()).examples,[]);
+  assert.equal((await post("runs",{template:"rail"})).ok,false);
+  assert.equal((await post("runs",{template:draft.id})).ok,false);
+  Object.assign(draft,{title:"在雨里",opening:"雨落在房檐。",pendingImport:false});
+  assert.match((await post("drafts",draft)).draftReason,/角色/);
+  draft.roles[0].name="苏";
+  draft.conflicts=["需要定稿"];assert.equal((await post("drafts",draft)).draft,true);
+  draft.conflicts=[];assert.equal((await post("drafts",draft)).draft,false);
+  const run=await post("runs",{template:draft.id,player:{...defaultAvatar,eyeColor:"#998866"}});assert.equal(run.ok,true);
+  assert.equal(run.characters[0].look.eyeColor,"#698cb4");
+  const story=app.store.current(run.id);assert.deepEqual(story.spec.tags,["群像","慢热"]);
+  app.store.save(story,"节点");
+  const restored=app.store.restore(run.id,app.store.saves(run.id)[0].id,story.version);
+  assert.equal(restored.player.eyeColor,"#998866");assert.equal(restored.characters[0].look.eyeColor,"#698cb4");
+  draft.title="新的题名";await post("drafts",draft);
+  assert.equal(app.store.templates().length,1);
+  assert.equal(app.store.current(run.id).title,"在雨里");
+  assert.equal((await post("drafts",{...draft,id:"rail"})).ok,false);
 });

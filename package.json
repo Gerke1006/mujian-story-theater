@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "npm run build && node server/main.mjs",
+    "preview:empty": "npm run build && node server/main.mjs --empty-preview",
     "build": "tsc --noEmit && vite build",
     "test": "node --test test/*.test.mjs"
   },

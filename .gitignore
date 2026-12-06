@@ -5,3 +5,8 @@ data/
 output/
 .playwright-cli/
 *.log
+*.sqlite
+*.sqlite-*
+playwright-report/
+test-results/
+*.tsbuildinfo

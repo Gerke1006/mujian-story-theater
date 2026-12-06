@@ -1,14 +1,12 @@
 import { useState } from "react";
 import {
-  themes,
   defaultAvatar,
-  hairs,
-  outfits,
   bg,
 } from "../shared/catalog.mjs";
 import { api, type Avatar, type Config, type Spec } from "./types";
 import { I, Modal } from "./ui";
-import { Portrait } from "./Portrait";
+import { Tags } from "./Tags";
+import { AvatarEditor } from "./AvatarEditor";
 
 export function Settings({
   config,
@@ -41,7 +39,7 @@ export function Settings({
     }
   }
   return (
-    <Modal title="模型设置" close={close}>
+    <Modal title="模型设置" close={close} cover="props">
       <p className="hint">连接兼容 OpenAI 的文本模型。剧情将发送到下方端点。</p>
       <label>
         Base URL
@@ -98,174 +96,6 @@ export function Settings({
     </Modal>
   );
 }
-const blank: Spec = {
-  title: "",
-  theme: "rail",
-  original: "",
-  world: "",
-  rules: "",
-  characters: "",
-  items: "",
-  opening: "",
-  secrets: "",
-  conflicts: [],
-};
-export function Editor({
-  initial,
-  mode,
-  close,
-  save,
-  settings,
-}: {
-  initial?: Spec;
-  mode: "import" | "edit";
-  close: () => void;
-  save: (s: Spec) => void;
-  settings: () => void;
-}) {
-  const [s, U] = useState<Spec>(
-      initial
-        ? {
-            ...initial,
-            builtin: false,
-            id: initial.builtin ? undefined : initial.id,
-          }
-        : { ...blank },
-    ),
-    [step, T] = useState(mode),
-    [err, E] = useState(""),
-    [busy, W] = useState(false);
-  const field = (key: keyof Spec, title: string, rows = 2) => (
-    <label key={key}>
-      {title}
-      <textarea
-        rows={rows}
-        value={String(s[key] ?? "")}
-        onChange={(e) => U({ ...s, [key]: e.target.value })}
-      />
-    </label>
-  );
-  async function parse() {
-    W(true);
-    E("");
-    try {
-      U(await api<Spec>("parse", { original: s.original }));
-      T("edit");
-    } catch (e) {
-      E((e as Error).message);
-    } finally {
-      W(false);
-    }
-  }
-  async function persist() {
-    W(true);
-    E("");
-    try {
-      save(await api<Spec>("templates", s));
-    } catch (e) {
-      E((e as Error).message);
-    } finally {
-      W(false);
-    }
-  }
-  return (
-    <Modal
-      title={
-        step === "import" ? "导入 Prompt" : initial ? "编辑设定" : "编写设定"
-      }
-      close={close}
-      wide
-    >
-      {step === "import" ? (
-        <>
-          {field("original", "粘贴完整设定 Prompt", 10)}
-          <p className="hint">解析后可对照原文修改世界规则、人物与开场。</p>
-        </>
-      ) : (
-        <>
-          <div className="columns">
-            <label>
-              剧本名称
-              <input
-                value={s.title}
-                onChange={(e) => U({ ...s, title: e.target.value })}
-              />
-            </label>
-            <label>
-              场景素材包
-              <select
-                value={s.theme}
-                onChange={(e) => U({ ...s, theme: e.target.value })}
-              >
-                {themes.map((t) => (
-                  <option value={t.id} key={t.id}>
-                    {t.genre}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {s.original && (
-            <details>
-              <summary>对照原始 Prompt（可能含剧透）</summary>
-              <pre>{s.original}</pre>
-            </details>
-          )}
-          {s.conflicts.length > 0 && (
-            <details>
-              <summary>待确认的设定冲突 · {s.conflicts.length}</summary>
-              {s.conflicts.map((c, i) => (
-                <p key={i}>{c}</p>
-              ))}
-              <button onClick={() => U({ ...s, conflicts: [] })}>
-                已修正并确认
-              </button>
-            </details>
-          )}
-          {field("world", "世界观")}
-          {field("rules", "世界规则与能力边界")}
-          {field("characters", "角色设定")}
-          {field("items", "初始物品与持有人")}
-          {field("opening", "公开开场")}
-          <details>
-            <summary>隐藏设定与秘密揭示条件</summary>
-            {field("secrets", "仅导演可见")}
-          </details>
-        </>
-      )}
-      {err && (
-        <div className="notice" role="alert">
-          {err} <button onClick={settings}>模型设置</button>
-        </div>
-      )}
-      <div className="actions">
-        <button onClick={close}>取消</button>
-        {step === "import" ? (
-          <button
-            className="primary"
-            disabled={busy || !s.original.trim()}
-            onClick={parse}
-          >
-            {busy ? "正在解析…" : "解析并预览"}
-          </button>
-        ) : (
-          <button
-            className="primary"
-            disabled={
-              busy ||
-              !s.title.trim() ||
-              !s.opening.trim() ||
-              s.conflicts.length > 0
-            }
-            onClick={persist}
-          >
-            保存设定
-          </button>
-        )}
-      </div>
-    </Modal>
-  );
-}
 export function Setup({
   spec,
   close,
@@ -283,32 +113,13 @@ export function Setup({
     [on, O] = useState(false),
     [busy, W] = useState(false),
     [err, E] = useState("");
-  const select = (key: keyof Avatar, name: string, opts: string[]) => (
-    <label key={key}>
-      {name}
-      <select
-        value={key === "gender" ? a.gender : a[key]}
-        onChange={(e) =>
-          A({
-            ...a,
-            [key]: key === "gender" ? e.target.value : Number(e.target.value),
-          })
-        }
-      >
-        {opts.map((o, i) => (
-          <option key={o} value={key === "gender" ? o : i}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
   return (
     <Modal title={spec.title} close={close} wide>
       <div
         className="setup-banner"
-        style={{ backgroundImage: "url(" + bg(spec.theme) + ")" }}
+        style={{ backgroundImage: "url(" + bg(spec.theme, spec.initialScene) + ")" }}
       />
+      <Tags items={spec.tags}/>
       <p className="lead">{spec.opening}</p>
       <button className="text-btn" onClick={edit}>
         <I n="pen" />
@@ -320,33 +131,9 @@ export function Setup({
           checked={on}
           onChange={(e) => O(e.target.checked)}
         />
-        让我的角色出镜
+        让我的自设出场
       </label>
-      {on && (
-        <div className="diy">
-          <div className="portrait-pad">
-            <Portrait look={a} />
-          </div>
-          <div className="fields">
-            {select("gender", "性别", ["中性", "女", "男"])}
-            {select("skin", "肤色", ["瓷白", "暖杏", "小麦", "深棕"])}
-            {select("hair", "发型", hairs)}
-            <label>
-              发色
-              <input
-                type="color"
-                value={a.color}
-                onChange={(e) => A({ ...a, color: e.target.value })}
-              />
-            </label>
-            {select("outfit", "服装", outfits)}
-            {select("brow", "眉形", ["平眉", "挑眉"])}
-            {select("eyes", "眼形", ["柔和", "细长"])}
-            {select("nose", "鼻形", ["小巧", "挺直"])}
-            {select("mouth", "嘴形", ["自然", "微笑"])}
-          </div>
-        </div>
-      )}
+      {on && <AvatarEditor look={a} change={A} />}
       {err && (
         <p className="notice">
           {err} <button onClick={settings}>模型设置</button>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { themes, builtins, bg } from "../shared/catalog.mjs";
+import { bg } from "../shared/catalog.mjs";
 import {
   api,
   date,
@@ -10,19 +10,41 @@ import {
   type Spec,
 } from "./types";
 import { I } from "./ui";
-import { Editor, Settings, Setup } from "./Forms";
+import { Settings, Setup } from "./Forms";
+import { Editor } from "./Editor";
+import { recoverEdits } from "./autosave";
 import { Stage } from "./Stage";
+import { Tags } from "./Tags";
 import "./style.css";
 
 function App() {
+  const [night, setNight] = useState(() => {
+    try {
+      const stored = localStorage.getItem("mujian-theme");
+      if (stored) return stored === "night";
+    } catch {
+      /* System preference also works with storage disabled. */
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+  React.useLayoutEffect(() => {
+    const theme = night ? "night" : "day";
+    document.documentElement.dataset.theme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", night ? "#141922" : "#f3f5f8");
+    try {
+      localStorage.setItem("mujian-theme", theme);
+    } catch {
+      /* Session-only preference. */
+    }
+  }, [night]);
   const [lib, L] = useState<Library>({
       runs: [],
       templates: [],
       config: { base: "", model: "", hasKey: false },
     }),
     [tab, T] = useState("剧本书架"),
-    [featured, F] = useState(0),
-    [filter, G] = useState("全部"),
     [editor, E] = useState<"import" | "edit" | null>(null),
     [editing, X] = useState<Spec>(),
     [settings, S] = useState(false),
@@ -34,7 +56,7 @@ function App() {
     L(l);
   };
   useEffect(() => {
-    refresh().catch((e) => Q(e.message));
+    recoverEdits().catch(() => Q("上次的编辑尚待同步，请检查本机服务后刷新。")).then(refresh).catch(e => Q(e.message));
   }, []);
   async function resume(id: string) {
     try {
@@ -47,6 +69,7 @@ function App() {
   function go(t: string) {
     R(null);
     T(t);
+    window.scrollTo(0,0);
     refresh().catch((e) => Q(e.message));
   }
   function openEditor(mode: "import" | "edit", s?: Spec) {
@@ -60,30 +83,25 @@ function App() {
     P(null);
     await refresh();
   }
-  const t = themes[featured];
-  const carousel = (shift: number) =>
-    F((featured + shift + themes.length) % themes.length);
+  const shelf = [...lib.templates.filter(s=>!s.draft), ...(lib.examples || [])];
   return (
     <>
-      <header>
+      {!run && <header>
         <div className="head-wrap">
           <button
             className="brand"
             onClick={() => go("剧本书架")}
-            aria-label="幕间首页"
+            aria-label="格致工坊首页"
           >
-            <span className="logo">
-              <b />
-              <b />
-              <b />
-            </span>
-            幕间
+            <img className="brand-mark" src="/favicon.svg" alt="" />
+            格致工坊
           </button>
           <span className="brand-sub">AI 剧情剧场</span>
           <nav>
             {["剧本书架", "我的故事", "我的设定"].map((n, i) => (
               <button
                 key={n}
+                aria-current={tab === n ? "page" : undefined}
                 className={!run && tab === n ? "active" : ""}
                 onClick={() => go(n)}
               >
@@ -92,13 +110,23 @@ function App() {
               </button>
             ))}
           </nav>
+          <button
+            className="theme-switch"
+            aria-label="夜间模式"
+            aria-pressed={night}
+            title={night ? "切换至日间模式" : "切换至夜间模式"}
+            onClick={() => setNight(!night)}
+          >
+            <I n={night ? "sun" : "moon"} />
+            <span>{night ? "日间模式" : "夜间模式"}</span>
+          </button>
           <button className="settings" onClick={() => S(true)}>
             <i className={lib.config.model ? "online" : ""} />
             <I n="settings" />
             模型设置
           </button>
         </div>
-      </header>
+      </header>}
       {err && (
         <p className="notice global" role="alert">
           {err}
@@ -109,8 +137,10 @@ function App() {
         <Stage
           key={run.id}
           run={run}
+          night={night}
+          toggleTheme={() => setNight(!night)}
           update={R}
-          exit={() => go("我的故事")}
+          exit={() => go("剧本书架")}
           settings={() => S(true)}
         />
       ) : (
@@ -122,51 +152,11 @@ function App() {
                   <span className="accent-bar" />
                   <h1>剧本书架</h1>
                 </div>
-                <div className="create-tools">
-                  <button onClick={() => openEditor("import")}>
-                    <I n="upload" />
-                    导入 Prompt
-                  </button>
-                  <button className="ink" onClick={() => openEditor("edit")}>
-                    <I n="pen" />
-                    自己写设定
-                  </button>
-                </div>
+                {!!shelf.length && <div className="create-tools">
+                  <button onClick={()=>openEditor("import")}><I n="upload"/>导入 Prompt</button>
+                  <button className="ink" onClick={()=>openEditor("edit")}><I n="pen"/>自己写设定</button>
+                </div>}
               </div>
-              <section className="hero" aria-label="精选剧本">
-                <img className="hero-art" src={bg(t.id)} alt={t.scenes[0]} />
-                <div className="hero-shade" />
-                <div className="hero-info">
-                  <span className="feature-tag">
-                    <I n="ticket" size={15} /> 本期放映
-                  </span>
-                  <div className="hero-meta">
-                    {t.genre}
-                    <span />
-                    原创剧本
-                  </div>
-                  <h2>{t.title}</h2>
-                  <p>{t.opening}</p>
-                  <button
-                    className="hero-play"
-                    onClick={() => P(builtins[featured])}
-                  >
-                    <I n="play" size={16} />
-                    进入剧本
-                  </button>
-                </div>
-                <div className="hero-controls">
-                  <span>
-                    {String(featured + 1).padStart(2, "0")} <small>/ 06</small>
-                  </span>
-                  <button aria-label="上一部剧本" onClick={() => carousel(-1)}>
-                    <I n="left" size={16} />
-                  </button>
-                  <button aria-label="下一部剧本" onClick={() => carousel(1)}>
-                    <I n="right" size={16} />
-                  </button>
-                </div>
-              </section>
               {lib.runs.length > 0 && (
                 <button
                   className="continue"
@@ -180,47 +170,23 @@ function App() {
                   <I n="arrow" />
                 </button>
               )}
-              <div className="section-head">
-                <div>
-                  <I n="film" size={23} />
-                  <h2>探索剧本</h2>
-                  <small>{themes.length} 部</small>
+              {shelf.length ? <div className="grid">
+                {shelf.map(s=><button className="world-card" key={s.id} onClick={()=>P(s)}>
+                  <div className="cover"><img src={bg(s.theme,s.initialScene)} alt=""/></div>
+                  <div className="card-body"><h3>{s.title}</h3><Tags items={s.tags}/><p>{s.opening}</p></div>
+                </button>)}
+              </div> : <section className="blank-shelf">
+                <div className="blank-shelf-copy">
+                  <span className="empty-kicker">格致工坊 · 创作手记</span>
+                  <h2>写下你的第一幕</h2>
+                  <p>{lib.templates.length ? "已保存的草稿可以在「我的设定」里续写。完成后，剧本就会出现在这里。" : "书架上还没有剧本。可以从一个人物开始，也可以带来你喜欢的 Prompt。"}</p>
+                  <div className="blank-actions">
+                    <button className="primary" onClick={()=>openEditor("edit")}><I n="pen"/>自己写设定</button>
+                    <button onClick={()=>openEditor("import")}><I n="upload"/>导入 Prompt</button>
+                  </div>
                 </div>
-                <select
-                  aria-label="题材筛选"
-                  value={filter}
-                  onChange={(e) => G(e.target.value)}
-                >
-                  {["全部", ...themes.map((t) => t.genre)].map((g) => (
-                    <option value={g} key={g}>
-                      {g === "全部" ? "全部题材" : g}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid">
-                {themes
-                  .filter((v) => filter === "全部" || v.genre === filter)
-                  .map((v) => (
-                    <button
-                      className="world-card"
-                      key={v.id}
-                      onClick={() => P(builtins.find((s) => s.id === v.id)!)}
-                    >
-                      <div className="cover">
-                        <img src={bg(v.id, v.id === "rail" ? 1 : 0)} alt="" />
-                        <span>{v.genre}</span>
-                      </div>
-                      <div className="card-body">
-                        <div>
-                          <h3>{v.title}</h3>
-                          <I n="right" size={16} />
-                        </div>
-                        <p>{v.opening}</p>
-                      </div>
-                    </button>
-                  ))}
-              </div>
+                <img className="blank-shelf-art" src="/art/ui/cover-supplement.webp" alt=""/>
+              </section>}
             </>
           ) : (
             <>
@@ -270,16 +236,17 @@ function App() {
                   {lib.templates.map((s) => (
                     <article key={s.id} className="world-card">
                       <div className="cover">
-                        <img src={bg(s.theme)} alt="" />
+                        <img src={bg(s.theme, s.initialScene)} alt="" />
                       </div>
                       <div className="card-body">
-                        <h3>{s.title}</h3>
-                        <p>{s.opening}</p>
+                        <h3>{s.title.trim() || (s.pendingImport ? "未解析的 Prompt" : "未命名设定")}</h3>
+                        <Tags items={s.tags}/>
+                        <p>{s.draft ? "草稿 · " + (s.draftReason || "待补全") : s.opening}</p>
                         <div className="actions">
                           <button onClick={() => openEditor("edit", s)}>
                             编辑
                           </button>
-                          <button className="primary" onClick={() => P(s)}>
+                          <button className="primary" disabled={s.draft} onClick={() => P(s)}>
                             开新局
                           </button>
                         </div>
@@ -312,13 +279,11 @@ function App() {
         <Editor
           mode={editor}
           initial={editing}
-          close={() => E(null)}
-          settings={() => S(true)}
-          save={(s) => {
+          close={(edited) => {
             E(null);
-            P(s);
-            refresh().catch((e) => Q(e.message));
+            if (edited) go("我的设定");
           }}
+          settings={() => S(true)}
         />
       )}
       {settings && (

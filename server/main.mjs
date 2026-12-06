@@ -2,15 +2,19 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve, extname, sep } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { builtins, themes } from "../shared/catalog.mjs";
+import { builtins, themes, dressForGender } from "../shared/catalog.mjs";
 import {
   requireThat,
   cleanText,
+  avatar,
   startRun,
+  initialStock,
   builtinStart,
   publicRun,
 } from "./engine.mjs";
 import { chat, parsePrompt, prepare, advance, endpoint } from "./director.mjs";
+import { sheets, modelSheets, openingBackdrop } from "./setting.mjs";
+import { storyTags } from "../shared/tags.mjs";
 import { openStore } from "./store.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const allFields = [
@@ -22,24 +26,51 @@ const allFields = [
   "items",
   "opening",
   "secrets",
+  "supplement",
 ];
-function template(input) {
+function template(input, allowIncomplete = false) {
   const t = {};
-  for (const k of allFields) t[k] = String(input[k] || "").trim();
-  cleanText(t.title, 120);
-  cleanText(t.opening);
+  for (const k of allFields) t[k] = k==="original" ? String(input[k] ?? "") : String(input[k] || "").trim();
+  if (!allowIncomplete) { cleanText(t.title, 120); cleanText(t.opening); }
   for (const k of allFields) requireThat(t[k].length <= 60000, "字段过长");
-  requireThat(
-    themes.some((x) => x.id === input.theme),
-    "请选择场景包",
-  );
+  const backdrop = openingBackdrop({ ...t, theme: input.theme });
   return {
-    ...t,
-    theme: input.theme,
+    ...t, tags: storyTags(input.tags),
+    theme: backdrop.theme,
+    initialScene: backdrop.scene,
+    ...(input.roles !== undefined || input.props !== undefined ? sheets(input) : {}),
     conflicts: Array.isArray(input.conflicts)
       ? input.conflicts.map(String)
       : [],
   };
+}
+// Keep incomplete input verbatim. Only a fully validated draft can be used to open a new story.
+function autosavedTemplate(input) {
+  const id = cleanText(input.id, 100);
+  requireThat(/^[\w-]+$/.test(id) && !builtins.some(t => t.id === id), "设定编号无效");
+  const text = (value, max=60000) => {
+    requireThat(value == null || (typeof value === "string" && value.length <= max), "草稿字段过长或格式错误");
+    return value ?? "";
+  };
+  requireThat(Array.isArray(input.roles) && Array.isArray(input.props) && Array.isArray(input.conflicts), "设定清单格式错误");
+  const t = { ...Object.fromEntries(allFields.map(k => [k,text(input[k])])),
+    id, tags:storyTags(input.tags), theme:themes.some(t => t.id === input.theme) ? input.theme : "city",
+    pendingImport:input.pendingImport === true, conflicts:input.conflicts.map(c=>text(c)),
+    roles:input.roles.map(r=>({id:text(r.id,100),name:text(r.name,80),description:text(r.description),look:avatar(r.look),present:r.present===true})),
+    props:input.props.map(p=>({name:text(p.name,100),qty:p.qty,holder:text(p.holder,100),use:text(p.use),properties:text(p.properties),
+      worldLink:text(p.worldLink),characterLink:text(p.characterLink),roleIds:Array.isArray(p.roleIds)?p.roleIds.map(id=>text(id,100)):[]})) };
+  try {
+    requireThat(!t.pendingImport, "待解析 Prompt");
+    requireThat(t.title.trim(), "待填写剧本名称");
+    requireThat(t.opening.trim(), "待填写公开开场");
+    requireThat(!t.conflicts.length, "待核对设定冲突");
+    requireThat(t.roles.every(r=>r.name.trim()), "待填写角色姓名");
+    requireThat(t.props.every(p=>p.name.trim()), "待填写物品名称");
+    const valid = template(t);
+    return {...t,theme:valid.theme,initialScene:valid.initialScene,draft:false};
+  } catch(e) {
+    return {...t,draft:true,draftReason:e.message};
+  }
 }
 async function body(req) {
   const chunks = [];
@@ -63,7 +94,7 @@ function mergeConfig(old, c) {
       c.key === undefined && base === old.base ? old.key : String(c.key || ""),
   };
 }
-export function makeApp(dir = join(root, "data"), model = chat) {
+export function makeApp(dir = join(root, "data"), model = chat, {examples = false} = {}) {
   const store = openStore(dir);
   const busy = new Set();
   const server = createServer(async (req, res) => {
@@ -98,6 +129,7 @@ export function makeApp(dir = join(root, "data"), model = chat) {
         let result;
         if (!post && pathname === "/api/library")
           result = {
+            examples: examples ? builtins : [],
             templates: store.templates(),
             runs: store.runs(),
             config: safeConfig(store.config()),
@@ -111,13 +143,19 @@ export function makeApp(dir = join(root, "data"), model = chat) {
           await model(c, "回复 OK。", "连接测试", false);
           result = { ok: true };
         } else if (post && pathname === "/api/parse") {
-          const original = cleanText(b.original, 60000);
-          const p = await parsePrompt(store.config(), original);
-          result = template({
-            ...p,
-            original,
-            theme: themes.some((t) => t.id === p.theme) ? p.theme : "rail",
-          });
+          cleanText(b.original, 60000);
+          const original = b.original;
+          const p = await parsePrompt(store.config(), original, model);
+          const backdrop=openingBackdrop({...p,theme:themes.some(t=>t.id===p.theme)?p.theme:"city"});
+          result={...p,tags:storyTags(p.tags),theme:backdrop.theme,initialScene:backdrop.scene};
+        } else if (post && pathname === "/api/structure") {
+          const legacy = template(b, true);
+          const records = await prepare(store.config(), legacy, model);
+          result = modelSheets(records.cast, records.items);
+        } else if (post && pathname === "/api/drafts") {
+          const t = autosavedTemplate(b);
+          store.template(t);
+          result = { id:t.id, draft:t.draft, draftReason:t.draftReason };
         } else if (post && pathname === "/api/templates") {
           const t = template(b);
           const old = store.templates().find((t) => t.id === b.id);
@@ -125,14 +163,21 @@ export function makeApp(dir = join(root, "data"), model = chat) {
           store.template(t);
           result = t;
         } else if (post && pathname === "/api/runs") {
-          const spec = [...builtins, ...store.templates()].find(
+          let spec = [...(examples ? builtins : []), ...store.templates()].find(
             (t) => t.id === b.template,
           );
           requireThat(spec, "找不到设定");
+          requireThat(!spec.draft && !spec.conflicts?.length, spec.draftReason || "请先完成设定核对");
+          if (!spec.builtin) spec = { ...spec, ...template(spec) };
           let r;
           if (spec.builtin) r = builtinStart(spec, b.player);
           else {
-            const { cast, items } = await prepare(store.config(), spec);
+            const legacy = !spec.roles || spec.characters || spec.items
+              ? await prepare(store.config(), spec, model) : { cast: [], items: [] };
+            const roles = spec.roles || [];
+            const stock = spec.props ? initialStock(spec) : [];
+            const cast = [...roles, ...legacy.cast.filter(c => !roles.some(r => r.name === c.name)).map(c => ({...c,look:dressForGender(avatar(c.look),c.look?.gender)}))];
+            const items = [...stock, ...legacy.items.filter(i => !stock.some(p => p.name === i.name && p.owner === (i.owner || "玩家")))];
             r = startRun(spec, cast, items, b.player);
           }
           store.create(r);
@@ -213,8 +258,10 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   await stat(join(root, "dist/index.html"));
-  const port = Number(process.env.PORT || 4317);
-  makeApp().server.listen(port, "127.0.0.1", () =>
-    console.log("幕间已启动：http://127.0.0.1:" + port),
+  const empty = process.argv.includes("--empty-preview");
+  const port = Number(process.env.PORT || (empty ? 4321 : 4317));
+  const directory = empty ? join(root,"data","empty-preview") : join(root,"data");
+  makeApp(directory,chat,{examples:!empty && process.argv.includes("--examples")}).server.listen(port, "127.0.0.1", () =>
+    console.log("格致工坊已启动：http://127.0.0.1:" + port),
   );
 }

@@ -52,7 +52,7 @@ export const themes = [
     opening: "你受托送一封家书，到渡口时有三个人来认领。",
     npc: "沈汀",
     role: "渡口船夫",
-    look: "束发，青色长衫",
+    look: "侧分短发，青色长衫",
     item: "蜡封家书",
     use: "蜡印上留有半片柳叶。",
     rule: "轻功不能凭空渡过宽江，渡江需要船或桥。",
@@ -112,10 +112,29 @@ export const hairs = [
   "双髻",
   "束发",
 ];
+// IDs are permanent art references; the two wardrobes only share swatches for color and facial features.
+const maleWardrobe = { hair: [1, 3, 0], outfit: [1, 3, 4, 6, 9, 10] };
+const femaleWardrobe = { hair: [2, 4, 5], outfit: [0, 2, 5, 7, 8, 11] };
+export const wardrobeFor = gender => gender === "女" || gender === "女性" ? femaleWardrobe : maleWardrobe;
+export function dressForGender(look, gender) {
+  const target = wardrobeFor(gender);
+  const other = target === maleWardrobe ? femaleWardrobe : maleWardrobe;
+  const match = (key) => target[key].includes(look[key]) ? look[key]
+    : target[key][Math.min(Math.max(0,other[key].indexOf(look[key])), target[key].length - 1)];
+  return { ...look, gender:target === femaleWardrobe ? "女" : "男", hair:match("hair"), outfit:match("outfit") };
+}
+export const faceOptions = {
+  brow: ["平眉", "细挑眉", "浓眉"],
+  eyes: ["自然眼", "细长眼", "圆杏眼"],
+  nose: ["小巧鼻", "挺直鼻", "短翘鼻"],
+  mouth: ["自然唇", "上扬唇", "薄唇"],
+};
+export const expressions = /** @type {const} */ (["平静", "微笑", "担忧", "惊讶", "坚定"]);
 export const defaultAvatar = {
-  gender: "中性",
+  gender: "男",
   hair: 1,
   color: "#343f48",
+  eyeColor: "#636262",
   skin: 1,
   outfit: 4,
   brow: 0,
@@ -123,9 +142,10 @@ export const defaultAvatar = {
   nose: 0,
   mouth: 0,
 };
-export const builtins = themes.map((t) => ({
+export const builtins = themes.map((t, i) => ({
   id: t.id,
   title: t.title,
+  tags: [t.genre],
   theme: t.id,
   original: "",
   world: t.rule,
@@ -136,5 +156,8 @@ export const builtins = themes.map((t) => ({
   secrets: t.secret,
   conflicts: [],
   builtin: true,
+  roles: [{ id: t.id + "-npc", name: t.npc, description: t.role + "，" + t.look, present: true,
+    look: { ...defaultAvatar, gender: ["school", "fantasy"].includes(t.id) ? "女" : "男", outfit: t.outfit, hair: [1, 2, 3, 1, 5, 0][i], color: t.id === "fantasy" ? "#b9b7bd" : "#324352" } }],
+  props: [{ name: t.item, qty: 1, holder: "玩家", use: t.use, properties: "", worldLink: "", roleIds: [] }],
 }));
 export const bg = (theme, scene = 0) => "/art/" + theme + "-" + scene + ".webp";

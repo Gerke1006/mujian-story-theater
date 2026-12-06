@@ -1,7 +1,19 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { requireThat } from "./engine.mjs";
+import { avatar, requireThat } from "./engine.mjs";
+// Normalize appearance at load time so existing templates and named snapshots remain usable.
+function readTemplate(spec) {
+  for (const role of spec.roles || []) role.look = avatar(role.look);
+  return spec;
+}
+function readStory(value) {
+  const run = JSON.parse(value);
+  if (run.player) run.player = avatar(run.player);
+  for (const person of run.characters) person.look = avatar(person.look);
+  readTemplate(run.spec);
+  return run;
+}
 export function openStore(directory) {
   mkdirSync(directory, { recursive: true });
   const db = new DatabaseSync(join(directory, "theater.sqlite"));
@@ -14,7 +26,7 @@ export function openStore(directory) {
   const current = (id) => {
     const row = db.prepare("SELECT value FROM runs WHERE id=?").get(id);
     requireThat(row, "找不到这局故事");
-    return JSON.parse(row.value);
+    return readStory(row.value);
   };
   const replace = (id, version, r) => {
     r.version = version + 1;
@@ -46,7 +58,7 @@ export function openStore(directory) {
       db
         .prepare("SELECT value FROM templates ORDER BY rowid DESC")
         .all()
-        .map((x) => JSON.parse(x.value)),
+        .map((x) => readTemplate(JSON.parse(x.value))),
     template: (t) =>
       db
         .prepare("INSERT OR REPLACE INTO templates VALUES(?,?)")
@@ -83,7 +95,7 @@ export function openStore(directory) {
         .prepare("SELECT value FROM saves WHERE id=? AND run=?")
         .get(save, id);
       requireThat(row, "未找到存档");
-      return replace(id, version, JSON.parse(row.value));
+      return replace(id, version, readStory(row.value));
     },
   };
 }

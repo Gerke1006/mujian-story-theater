@@ -3,22 +3,27 @@ import { themes, bg } from "../shared/catalog.mjs";
 import { api, date, type Run, type Save } from "./types";
 import { I, Modal } from "./ui";
 import { Portrait } from "./Portrait";
-type Panel = "背包" | "人物图鉴" | "存档" | "剧情记录";
+import { Archive, type ArchivePanel } from "./Archive";
+type Panel = ArchivePanel | "存档" | "设置";
 export function Stage({
   run,
   update,
   exit,
   settings,
+  night,
+  toggleTheme,
 }: {
   run: Run;
   update: (r: Run) => void;
   exit: () => void;
   settings: () => void;
+  night: boolean;
+  toggleTheme: () => void;
 }) {
   const entry = run.history.at(-1)!,
     theme = themes.find((t) => t.id === run.theme)!;
   const [line, L] = useState(0),
-    [all, A] = useState(false),
+    [writing, setWriting] = useState(false),
     [panel, P] = useState<Panel | null>(null),
     [saves, V] = useState<Save[]>([]),
     [name, N] = useState(""),
@@ -27,7 +32,8 @@ export function Stage({
   const draftKey = "mujian:" + run.id + ":" + run.version;
   const [input, U] = useState(() => sessionStorage.getItem(draftKey) || "");
   const at = Math.min(line, entry.lines.length - 1),
-    done = all || at === entry.lines.length - 1;
+    done = at === entry.lines.length - 1;
+  const expressions = new Map(entry.lines.slice(0, at + 1).map(l => [l.speaker, l.expression]));
   const cmd = (op: string, data: unknown) =>
     api<Run>("runs/" + run.id + "/" + op, data);
   const write = (s: string) => {
@@ -38,13 +44,14 @@ export function Stage({
     sessionStorage.removeItem(draftKey);
     U("");
     L(0);
-    A(false);
+    setWriting(false);
     E("");
     update(r);
   };
   async function send(text: string) {
     if (busy || !text.trim()) return;
     write(text);
+    setWriting(true);
     W(true);
     E("");
     try {
@@ -64,188 +71,146 @@ export function Stage({
       E((e as Error).message);
     }
   }
-  const actorViews = entry.stage
-    .map((n) => run.characters.find((c) => c.name === n))
-    .filter((c) => !!c);
+  const cast = [
+    ...(run.player ? [{ name: "玩家", look: run.player }] : []),
+    ...entry.stage.map(n => run.characters.find(c => c.name === n)).filter(c => !!c),
+  ];
   return (
     <main className="stage-main">
-      <div className="stage-tools">
-        <button className="text-btn" onClick={exit} disabled={busy}>
-          <I n="left" />
-          我的故事
-        </button>
-        <h1>{run.title}</h1>
-        <span className="round">第 {run.turn} 轮</span>
-        <div className="tools-right">
-          {(["背包", "人物图鉴", "剧情记录", "存档"] as Panel[]).map((p, i) => (
-            <button key={p} onClick={() => open(p)} disabled={busy}>
-              <I n={["bag", "people", "history", "save"][i]} />
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
-      <section
-        className="stage-screen"
-        style={{ backgroundImage: "url(" + bg(run.theme, run.scene) + ")" }}
-      >
-        <span className="place">
-          <I n="pin" size={14} />
-          {theme.scenes[run.scene]}
-        </span>
-        <div className="cast">
-          {run.player && (
-            <div
-              className={
-                "actor " +
-                (entry.lines[at].speaker === "玩家" ? "speaking" : "")
-              }
-            >
-              <Portrait look={run.player} />
+      <section className="stage-screen">
+        <div
+          className="scene-window"
+          style={{ backgroundImage: "url(" + bg(run.theme, run.scene) + ")" }}
+        >
+          <div className="stage-hud">
+            <div className="scene-heading">
+              <h1>{run.title}</h1>
+              <span>{theme.scenes[run.scene] === run.title ? "" : theme.scenes[run.scene] + " · "}第 {run.turn} 轮</span>
             </div>
-          )}
-          {actorViews.map((c, i) => (
-            <div
-              key={c.name}
-              className={
-                "actor " +
-                (i % 2 === 0 ? "flip " : "") +
-                (entry.lines[at].speaker === c.name ? "speaking" : "")
-              }
-            >
-              <Portrait look={c.look} />
-            </div>
-          ))}
-        </div>
-        <div className="dialogue">
-          <div className="speaker">
-            <strong>{all ? "本轮对白" : entry.lines[at].speaker}</strong>
-            <button className="line-mode" onClick={() => A(!all)}>
-              {all ? "逐句阅读" : "显示整轮"}
-            </button>
-          </div>
-          {all ? (
-            <div className="all-lines">
-              {entry.lines.map((l, i) => (
-                <p key={i}>
-                  <b>{l.speaker}</b>　{l.text}
-                </p>
+            <div className="stage-icons" role="group" aria-label="剧情工具">
+              {([["人物图鉴", "people"], ["剧情记录", "journal"], ["背包", "bag"], ["设置", "settings"]] as const).map(([p, icon]) => (
+                <button key={p} onClick={() => open(p)} disabled={busy} aria-label={p} title={p}>
+                  <img src={"/art/ui/" + icon + ".webp"} alt="" />
+                </button>
               ))}
             </div>
-          ) : (
-            <button
-              className="line-text"
-              onClick={() => {
-                if (!done) L(at + 1);
-              }}
-            >
-              {entry.lines[at].text}
-            </button>
-          )}
-          <div className="line-pager">
-            <small>
-              {all ? entry.lines.length : at + 1} / {entry.lines.length}
-            </small>
-            {!done && (
-              <button onClick={() => L(at + 1)}>
-                下一句 <I n="right" size={14} />
-              </button>
-            )}
           </div>
-        </div>
-      </section>
-      <div className="command">
-        {done && (
-          <div className="choices">
-            {entry.choices.map((c, i) => (
-              <button key={i} disabled={busy} onClick={() => send(c)}>
-                {c}
-                <I n="right" size={14} />
-              </button>
+          <div className="cast">
+            {cast.map((c, i) => (
+              <div key={c.name} className={[
+                "actor", i >= cast.length / 2 ? "flip" : "",
+                entry.lines[at].speaker === c.name ? "speaking" : "",
+              ].join(" ")}>
+                <Portrait look={c.look} expression={expressions.get(c.name)} />
+              </div>
             ))}
           </div>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(input);
-          }}
-        >
-          <textarea
-            aria-label="自由行动"
-            maxLength={5000}
-            disabled={!done || busy}
-            placeholder={
-              busy
-                ? "导演正在编排并检查这一轮…"
-                : done
-                  ? "说点什么，或描述你的行动…"
-                  : "读完本轮后继续…"
-            }
-            value={input}
-            onChange={(e) => write(e.target.value)}
-            rows={2}
-          />
-          <button className="primary" disabled={!done || busy || !input.trim()}>
-            {busy ? "生成中…" : "发送"}
-            <I n="send" size={16} />
-          </button>
-        </form>
-        {error && !panel && (
-          <div className="notice" role="alert">
-            {error} <button onClick={settings}>模型设置</button>
-          </div>
-        )}
-      </div>
-      {panel && (
-        <Modal title={panel} close={() => P(null)}>
-          {panel === "背包" ? (
-            run.items.length ? (
-              run.items.map((i) => (
-                <div className="record" key={i.name}>
-                  <h3>
-                    {i.name}
-                    <small> × {i.qty}</small>
-                  </h3>
-                  <p>{i.use}</p>
-                </div>
-              ))
-            ) : (
-              <p className="hint">背包里暂时没有物品。</p>
-            )
-          ) : panel === "人物图鉴" ? (
-            run.characters.length ? (
-              run.characters.map((c) => (
-                <div className="record" key={c.name}>
-                  <h3>
-                    {c.name}
-                    <small>　{c.relationship}</small>
-                  </h3>
-                  <p>{c.description}</p>
-                  {c.facts.map((f, i) => (
-                    <p key={i}>· {f}</p>
-                  ))}
-                </div>
-              ))
-            ) : (
-              <p className="hint">遇见的人物会记录在这里。</p>
-            )
-          ) : panel === "剧情记录" ? (
-            run.history.map((h, i) => (
-              <div className="record" key={i}>
-                <small>{i ? "第 " + i + " 轮" : "开场"}</small>
-                {h.input && (
-                  <p>
-                    <b>我</b>　{h.input}
-                  </p>
-                )}
-                {h.lines.map((l, j) => (
-                  <p key={j}>
-                    <b>{l.speaker}</b>　{l.text}
-                  </p>
-                ))}
+        </div>
+        <section className="dialogue" aria-label="剧情框">
+          <strong className="speaker">{writing ? "我" : entry.lines[at].speaker}</strong>
+          {writing ? (
+            <form
+              className="reply"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(input);
+              }}
+            >
+              <textarea
+                autoFocus
+                aria-label="自由行动"
+                rows={2}
+                maxLength={5000}
+                placeholder="输入台词或行动…"
+                value={input}
+                readOnly={busy}
+                onChange={(e) => write(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    !e.nativeEvent.isComposing &&
+                    e.key === "Enter" &&
+                    (e.ctrlKey || e.metaKey)
+                  ) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
+              />
+              <div className="dialogue-actions">
+                <button
+                  type="button"
+                  className="back-line"
+                  disabled={busy}
+                  onClick={() => setWriting(false)}
+                >
+                  <I n="left" size={14} />
+                  返回对白
+                </button>
+                <button
+                  className="reply-action"
+                  disabled={busy || !input.trim()}
+                >
+                  <I n="send" size={15} />
+                  {busy ? "编排中…" : "发送"}
+                </button>
               </div>
-            ))
+            </form>
+          ) : (
+            <>
+              {done ? (
+                <p className="line-text">{entry.lines[at].text}</p>
+              ) : (
+                <button className="line-text" onClick={() => L(at + 1)}>
+                  {entry.lines[at].text}
+                </button>
+              )}
+              <div className={done ? "dialogue-actions action-rail" : "dialogue-actions"}>
+                {done && (
+                  <div className="choices">
+                    {entry.choices.map((c, i) => (
+                      <button key={i} disabled={busy} onClick={() => send(c)}>
+                        {c}
+                        <I n="right" size={13} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {done ? (
+                  <button
+                    className="reply-action"
+                    onClick={() => setWriting(true)}
+                  >
+                    <I n="pen" size={15} />
+                    自由输入
+                  </button>
+                ) : (
+                  <button className="reply-action" onClick={() => L(at + 1)}>
+                    下一句
+                    <I n="right" size={15} />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          {error && !panel && (
+            <div className="notice" role="alert">
+              {error} <button onClick={settings}>模型设置</button>
+            </div>
+          )}
+        </section>
+      </section>
+      {(panel === "人物图鉴" || panel === "剧情记录" || panel === "背包") && (
+        <Archive panel={panel} run={run} close={() => P(null)} />
+      )}
+      {(panel === "设置" || panel === "存档") && (
+        <Modal title={panel} close={() => P(panel === "存档" ? "设置" : null)} cover={panel === "设置" ? "world" : "props"}>
+          {panel === "设置" ? (
+            <div className="stage-menu">
+              <button onClick={() => open("存档")}><I n="save" />存档与读档<I n="right" /></button>
+              <button onClick={toggleTheme} aria-label="夜间模式" aria-pressed={night}><I n={night ? "sun" : "moon"} />夜间模式<span>{night ? "开" : "关"}</span></button>
+              <button onClick={settings}><I n="settings" />模型设置<I n="right" /></button>
+              <button onClick={exit}><I n="book" />返回主页面<I n="right" /></button>
+            </div>
           ) : (
             <>
               <p className="hint">
