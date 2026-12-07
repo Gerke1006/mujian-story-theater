@@ -5,16 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { builtins, defaultAvatar } from "../shared/catalog.mjs";
+import { builtins, defaultAvatar, outfits, themes } from "../shared/catalog.mjs";
 import { makeApp } from "../server/main.mjs";
 import {
   applyTurn,
+  avatar,
   builtinStart,
   context,
   publicRun,
 } from "../server/engine.mjs";
 import { advance, chat } from "../server/director.mjs";
-import { modelSheets } from "../server/setting.mjs";
+import { modelSheets, openingBackdrop } from "../server/setting.mjs";
 import { openStore } from "../server/store.mjs";
 
 const rail = builtins[0];
@@ -354,6 +355,25 @@ test("两套衣橱的编号互不重叠，导入和新角色只能使用对应�
   assert.deepEqual(roles[0].look,dressForGender(defaultAvatar,"女"));
   const turn=applyTurn(builtinStart(rail,null),{...proposal(1),newCharacters:[{name:"苏未",description:"旅行者",look:{...defaultAvatar,gender:"女"}}]},"询问");
   assert.equal(turn.characters.at(-1).look.outfit,changed.outfit);
+});
+
+test("新发型 7、服装 12 与校园第 4 场景可用，发型 6 仍回退，越界场景被拒绝", () => {
+  assert.equal(avatar({ hair: 6 }).hair, defaultAvatar.hair);
+  assert.equal(avatar({ hair: 7 }).hair, 7);
+  assert.equal(avatar({ outfit: 12 }).outfit, 12);
+  assert.equal(avatar({ outfit: outfits.length }).outfit, defaultAvatar.outfit);
+  const school = builtinStart(builtins[1], null);
+  const outside = id => themes.find(t => t.id === id).scenes.length;
+  const shed = applyTurn(school, { ...proposal(1), stage: ["夏弥"], lines: [{ speaker: "夏弥", text: "车棚里有辆没上锁的单车。", expression: "惊讶" }], scene: 3 }, "去自行车棚");
+  assert.equal(shed.scene, 3);
+  assert.equal(shed.theme, "school");
+  assert.throws(() => applyTurn(school, { ...proposal(1), scene: outside("school") }, "继续"), /场景编号无效/);
+  assert.throws(() => applyTurn(builtinStart(rail, null), { ...proposal(1), scene: outside("rail") }, "继续"), /场景编号无效/);
+  const cross = applyTurn(builtinStart(rail, null), { ...proposal(1), sceneTheme: "school", scene: 3 }, "去自行车棚");
+  assert.equal(cross.theme, "school");
+  assert.equal(cross.scene, 3);
+  assert.throws(() => applyTurn(builtinStart(rail, null), { ...proposal(1), sceneTheme: "school", scene: outside("school") }, "继续"), /场景编号无效/);
+  assert.equal(openingBackdrop({ theme: "school", opening: "去自行车棚找人。", world: "", title: "" }).scene, 3);
 });
 
 test("自动保存保留半成品、同一份设定连续修改及待解析 Prompt，已开局的故事不受影响",async t=>{
