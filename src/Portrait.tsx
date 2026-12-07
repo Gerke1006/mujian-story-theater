@@ -33,6 +33,8 @@ const heads = [
   { neck: [242, 479], near: 255, far: 389, eyeY: 298, nose: [363,344], mouth: [337,391] },
 ];
 const skinOffsets = [[17,16,17], [0,0,0], [-31,-36,-38], [-77,-81,-80]];
+// Exposed legs between the skirt hem and socks, in relative body-image coordinates.
+const bareLegBands: Record<number, readonly [number, number]> = { 0: [.57,.89], 12: [.61,.78] };
 const painted = new Map<string, HTMLCanvasElement>();
 const skinMasks = new Map<number, HTMLCanvasElement>();
 
@@ -116,6 +118,7 @@ function tint(img: HTMLImageElement, look: Avatar, isHead: boolean) {
   const mask = isHead && !skinMasks.has(look.hair) ? ctx.createImageData(canvas.width, canvas.height) : null;
   const hair = [1,3,5].map(start => parseInt(look.color.slice(start, start + 2), 16));
   const tone = skinOffsets[look.skin] || skinOffsets[1];
+  const legs = bareLegBands[look.outfit];
   for (let i = 0; i < raw.length; i += 4) {
     if (!raw[i + 3]) continue;
     const red = raw[i], green = raw[i + 1], blue = raw[i + 2];
@@ -125,7 +128,7 @@ function tint(img: HTMLImageElement, look: Avatar, isHead: boolean) {
       for (let c=0;c<3;c++) raw[i+c] = hair[c] + (red - 65) * 0.75;
     } else if (skin) {
       const x = (i / 4) % canvas.width / canvas.width, y = Math.floor(i / 4 / canvas.width) / canvas.height;
-      if (isHead || (y > .34 && y < .68 && (x < .28 || x > .72)) || (look.outfit === 0 && y > .57 && y < .89))
+      if (isHead || (y > .34 && y < .68 && (x < .28 || x > .72)) || (legs && y > legs[0] && y < legs[1]))
         for (let c=0;c<3;c++) raw[i+c] += tone[c];
     }
   }
