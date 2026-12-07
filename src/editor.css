@@ -145,3 +145,20 @@ html:has(.setting-editor), html:has(.stage-main) { overflow:hidden; scrollbar-gu
 .iris-options legend { min-width:38px; }
 
 .review-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.head-sample { display:block; width:100%; height:100%; object-fit:contain; }
+.record-strip .role-tab { display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:6px; }
+.record-strip .role-tab:has([aria-pressed=true]) { background:var(--hover); border-color:var(--blue); }
+.record-strip .role-tab button { border:0; background:transparent; }
+.record-strip .role-tab-close { padding:0 8px; color:var(--muted); font:18px/1 sans-serif; }
+.record-strip .role-tab-close:hover { color:var(--ink); background:var(--hover); }
+.persona-shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,245px)); gap:18px; }
+.persona-card { padding:0 0 14px; display:grid; gap:8px; text-align:left; align-content:start; overflow:hidden; }
+.persona-card strong,.persona-card small { padding:0 15px; overflow-wrap:anywhere; }
+.persona-card small,.persona-summary small { color:var(--muted); }
+.persona-card small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.persona-plate { width:100%; height:200px; overflow:hidden; background:var(--field) url('/art/ui/atelier.webp') center/cover; }
+.persona-plate .portrait { height:170%; }
+.modal:has(.persona-editor),.modal:has(.wardrobe) { width:min(1080px,95vw); }
+.modal:has(.setting-editor) { width:100vw; }
+.persona-summary { display:flex; align-items:center; gap:14px; padding:10px; background:var(--field); border-radius:6px; }
+.persona-summary .head-sample { width:68px; height:68px; flex:none; }

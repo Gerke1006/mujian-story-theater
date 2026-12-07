@@ -3,7 +3,8 @@ import {
   defaultAvatar,
   bg,
 } from "../shared/catalog.mjs";
-import { api, type Avatar, type Config, type Spec } from "./types";
+import { api, type PlayerChoice, type Persona, type Config, type Spec } from "./types";
+import { HeadSample } from "./Portrait";
 import { I, Modal } from "./ui";
 import { Tags } from "./Tags";
 import { AvatarEditor } from "./AvatarEditor";
@@ -98,19 +99,21 @@ export function Settings({
 }
 export function Setup({
   spec,
+  personas,
   close,
   start,
   edit,
   settings,
 }: {
   spec: Spec;
+  personas: Persona[];
   close: () => void;
-  start: (a: Avatar | null) => Promise<void>;
+  start: (choice: PlayerChoice) => Promise<void>;
   edit: () => void;
   settings: () => void;
 }) {
   const [a, A] = useState({ ...defaultAvatar }),
-    [on, O] = useState(false),
+    [selected, choose] = useState(""), [hidden, hide] = useState(false),
     [busy, W] = useState(false),
     [err, E] = useState("");
   return (
@@ -125,15 +128,15 @@ export function Setup({
         <I n="pen" />
         {spec.builtin ? "编辑设定副本" : "编辑设定"}
       </button>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) => O(e.target.checked)}
-        />
-        让我的自设出场
-      </label>
-      {on && <AvatarEditor look={a} change={A} />}
+      <label>本局自设<select value={selected} onChange={e=>choose(e.target.value)}>
+        <option value="">不使用自设 · 第一人称</option>
+        {personas.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+        <option value="temporary">仅为本局捏脸</option></select></label>
+      {selected && <label className="check"><input type="checkbox" checked={hidden} onChange={e=>hide(e.target.checked)}/>隐藏自设立绘</label>}
+      {selected && selected!=="temporary" && (()=>{const p=personas.find(p=>p.id===selected);return p && <div className="persona-summary">
+        <HeadSample look={p.look}/><div><strong>{p.name}</strong><p>{p.description || "使用此自设进入故事"}</p>
+        {hidden && <small>舞台会隐藏你的立绘，导演仍会记得你的身份。</small>}</div></div>;})()}
+      {selected==="temporary" && !hidden && <AvatarEditor look={a} change={A} />}
       {err && (
         <p className="notice">
           {err} <button onClick={settings}>模型设置</button>
@@ -147,7 +150,7 @@ export function Setup({
           onClick={async () => {
             W(true);
             try {
-              await start(on ? a : null);
+              await start(selected==="temporary" ? {player:a,hidePersona:hidden} : selected ? {personaId:selected,hidePersona:hidden} : {});
             } catch (e) {
               E((e as Error).message);
             } finally {

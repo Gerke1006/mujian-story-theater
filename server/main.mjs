@@ -28,6 +28,7 @@ const allFields = [
   "secrets",
   "supplement",
 ];
+const choicesOf=value=>Array.isArray(value)?[...new Set(value.filter(x=>typeof x==="string" && x.trim() && x.length<=120).map(x=>x.trim()))].slice(0,3):[];
 function template(input, allowIncomplete = false) {
   const t = {};
   for (const k of allFields) t[k] = k==="original" ? String(input[k] ?? "") : String(input[k] || "").trim();
@@ -35,7 +36,7 @@ function template(input, allowIncomplete = false) {
   for (const k of allFields) requireThat(t[k].length <= 60000, "字段过长");
   const backdrop = openingBackdrop({ ...t, theme: input.theme });
   return {
-    ...t, tags: storyTags(input.tags),
+    ...t, tags: storyTags(input.tags),openingChoices:choicesOf(input.openingChoices),
     theme: backdrop.theme,
     initialScene: backdrop.scene,
     ...(input.roles !== undefined || input.props !== undefined ? sheets(input) : {}),
@@ -54,7 +55,7 @@ function autosavedTemplate(input) {
   };
   requireThat(Array.isArray(input.roles) && Array.isArray(input.props) && Array.isArray(input.conflicts), "设定清单格式错误");
   const t = { ...Object.fromEntries(allFields.map(k => [k,text(input[k])])),
-    id, tags:storyTags(input.tags), theme:themes.some(t => t.id === input.theme) ? input.theme : "city",
+    id, tags:storyTags(input.tags),openingChoices:choicesOf(input.openingChoices), theme:themes.some(t => t.id === input.theme) ? input.theme : "city",
     pendingImport:input.pendingImport === true, conflicts:input.conflicts.map(c=>text(c)),
     roles:input.roles.map(r=>({id:text(r.id,100),name:text(r.name,80),description:text(r.description),look:avatar(r.look),present:r.present===true})),
     props:input.props.map(p=>({name:text(p.name,100),qty:p.qty,holder:text(p.holder,100),use:text(p.use),properties:text(p.properties),
@@ -131,10 +132,20 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
           result = {
             examples: examples ? builtins : [],
             templates: store.templates(),
+            personas: store.personas(),
             runs: store.runs(),
             config: safeConfig(store.config()),
           };
-        else if (post && pathname === "/api/config") {
+        else if (post && pathname === "/api/personas") {
+          const id=b.id ? cleanText(b.id,100) : crypto.randomUUID();
+          requireThat(!b.id || store.persona(id),"找不到自设方案");
+          const description=String(b.description ?? "").trim();
+          requireThat(description.length<=4000,"自设说明过长");
+          result={id,name:cleanText(b.name,80),description,look:dressForGender(avatar(b.look),b.look?.gender)};
+          store.putPersona(result);
+        } else if (post && pathname === "/api/personas/delete") {
+          store.deletePersona(cleanText(b.id,100)); result={ok:true};
+        } else if (post && pathname === "/api/config") {
           const c = mergeConfig(store.config(), b);
           store.setConfig(c);
           result = safeConfig(c);
@@ -142,10 +153,13 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
           const c = mergeConfig(store.config(), b);
           await model(c, "回复 OK。", "连接测试", false);
           result = { ok: true };
-        } else if (post && pathname === "/api/parse") {
-          cleanText(b.original, 60000);
-          const original = b.original;
-          const p = await parsePrompt(store.config(), original, model);
+        } else if (post && (pathname === "/api/parse" || pathname === "/api/compose")) {
+          const seed=pathname==="/api/compose"?autosavedTemplate(b):undefined;
+          if(!seed)cleanText(b.original,60000);
+          else requireThat(allFields.some(k=>seed[k].trim()) || seed.roles.length || seed.props.length || seed.tags.length,"先写下一句灵感，或添加一位角色");
+          const original = seed?.original ?? b.original;
+          const {id,draft,draftReason,conflicts,pendingImport,...authored}=seed || {};
+          const p = await parsePrompt(store.config(), original, model,seed?authored:undefined);
           const backdrop=openingBackdrop({...p,theme:themes.some(t=>t.id===p.theme)?p.theme:"city"});
           result={...p,tags:storyTags(p.tags),theme:backdrop.theme,initialScene:backdrop.scene};
         } else if (post && pathname === "/api/structure") {
@@ -169,8 +183,11 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
           requireThat(spec, "找不到设定");
           requireThat(!spec.draft && !spec.conflicts?.length, spec.draftReason || "请先完成设定核对");
           if (!spec.builtin) spec = { ...spec, ...template(spec) };
+          const persona=b.personaId ? store.persona(cleanText(b.personaId,100)) : null;
+          requireThat(!b.personaId || persona,"这份自设已被删除，请重新选择");
+          const player=b.hidePersona ? null : persona?.look ?? b.player;
           let r;
-          if (spec.builtin) r = builtinStart(spec, b.player);
+          if (spec.builtin) r = builtinStart(spec, player);
           else {
             const legacy = !spec.roles || spec.characters || spec.items
               ? await prepare(store.config(), spec, model) : { cast: [], items: [] };
@@ -178,8 +195,9 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
             const stock = spec.props ? initialStock(spec) : [];
             const cast = [...roles, ...legacy.cast.filter(c => !roles.some(r => r.name === c.name)).map(c => ({...c,look:dressForGender(avatar(c.look),c.look?.gender)}))];
             const items = [...stock, ...legacy.items.filter(i => !stock.some(p => p.name === i.name && p.owner === (i.owner || "玩家")))];
-            r = startRun(spec, cast, items, b.player);
+            r = startRun(spec, cast, items, player);
           }
+          if(persona) r.persona={name:persona.name,description:persona.description,look:persona.look};
           store.create(r);
           result = publicRun(r);
         } else {

@@ -1,5 +1,7 @@
 import { defaultAvatar, expressions } from "../shared/catalog.mjs";
 export type Avatar = typeof defaultAvatar;
+export type Persona = {id:string;name:string;description:string;look:Avatar};
+export type PlayerChoice = {personaId?:string; hidePersona?:boolean; player?:Avatar};
 export type RoleSpec = { id: string; name: string; description: string; look: Avatar; present: boolean };
 export type PropSpec = { name: string; qty: number; holder: string; use: string; properties: string; worldLink: string; roleIds: string[]; characterLink?: string };
 export type Spec = {
@@ -13,6 +15,7 @@ export type Spec = {
   characters: string;
   items: string;
   opening: string;
+  openingChoices?:string[];
   secrets: string;
   supplement?: string;
   conflicts: string[];
@@ -32,7 +35,7 @@ export type Card = {
   turn: number;
   updated: number;
 };
-export type Library = { examples?: Spec[]; templates: Spec[]; runs: Card[]; config: Config };
+export type Library = { examples?: Spec[]; templates: Spec[]; runs: Card[]; personas?:Persona[]; config: Config };
 export type Actor = {
   name: string;
   description: string;

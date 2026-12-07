@@ -159,15 +159,47 @@ function composeHead(base: HTMLImageElement, parts: HTMLImageElement[], look: Av
   ctx.drawImage(plate, 0, 0);
   return canvas;
 }
+function headParts(look: Avatar, expression: Expression) {
+  const emotion = Math.max(0, expressions.indexOf(expression));
+  const mouth = "face/mouth-" + look.mouth + (emotion ? "-" + emotion : "");
+  return Promise.all([image("head-" + look.hair), image("face/brow-" + look.brow),
+    image("face/eyes-" + look.eyes), image("face/nose-" + look.nose), image(mouth)]);
+}
+
+const headBounds = new WeakMap<HTMLImageElement, [number, number, number, number]>();
+export function HeadSample({look}: {look: Avatar}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let active = true;
+    headParts(look,"平静").then(([head,...parts]) => {
+      if (!active || !ref.current) return;
+      const layer = composeHead(head,parts,look,"平静");
+      let bounds = headBounds.get(head);
+      if (!bounds) {
+        const {width:w,height:h} = layer;
+        const raw = layer.getContext("2d")!.getImageData(0,0,w,h).data;
+        let left=w, top=h, right=0, bottom=0;
+        for (let i=3; i<raw.length; i+=4) if (raw[i]>64) {
+          const x=(i>>2)%w, y=Math.floor((i>>2)/w);
+          left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+        }
+        bounds=[left,top,right-left+1,bottom-top+1];headBounds.set(head,bounds);
+      }
+      const [x,y,w,h]=bounds, scale=224/Math.max(w,h), ctx=ref.current.getContext("2d")!;
+      ctx.clearRect(0,0,256,256);
+      ctx.drawImage(layer,x,y,w,h,(256-w*scale)/2,(256-h*scale)/2,w*scale,h*scale);
+    }).catch(()=>{});
+    return () => {active=false;};
+  },[look]);
+  return <canvas className="head-sample" ref={ref} width={256} height={256} aria-hidden="true"/>;
+}
+
 export function Portrait({ look, expression = "平静" }: { look: Avatar; expression?: Expression }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let active = true;
-    const emotion = Math.max(0, expressions.indexOf(expression));
-    const mouth = "face/mouth-" + look.mouth + (emotion ? "-" + emotion : "");
-    Promise.all([image("head-" + look.hair), image("outfit-" + look.outfit),
-      image("face/brow-" + look.brow), image("face/eyes-" + look.eyes), image("face/nose-" + look.nose), image(mouth)])
-      .then(([head, body, ...parts]) => {
+    Promise.all([headParts(look,expression),image("outfit-" + look.outfit)])
+      .then(([[head,...parts],body]) => {
         if (!active || !ref.current) return;
         ref.current.setAttribute("aria-label", "角色立绘");
         const g = ref.current.getContext("2d")!;

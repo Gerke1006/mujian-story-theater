@@ -104,7 +104,8 @@ export function modelSheets(cast, items) {
     return {id,name,description:[name?"":rawName,description].filter(Boolean).join("\n"),look:importedLook(r),present:r.present===true};
   });
   if([...byName.values()].some(set=>set.size>1))conflicts.push("人物设定：有同名人物，请核对姓名及关联物品。");
-  if(roles.filter(r=>r.present).length>4)conflicts.push("人物设定：请从开场人物中选出最多四位同时出场。");
+  let present=0;
+  for(const role of roles) if(role.present && ++present>4)role.present=false;
   function resolve(value) {
     const text=normalized(value);
     if(reserved.has(text)) return reserved.get(text);

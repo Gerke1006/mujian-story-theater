@@ -4,7 +4,7 @@ import { bg } from "../shared/catalog.mjs";
 import {
   api,
   date,
-  type Avatar,
+  type PlayerChoice,
   type Library,
   type Run,
   type Spec,
@@ -15,6 +15,7 @@ import { Editor } from "./Editor";
 import { recoverEdits } from "./autosave";
 import { Stage } from "./Stage";
 import { Tags } from "./Tags";
+import { Personas } from "./Personas";
 import "./style.css";
 
 function App() {
@@ -77,8 +78,8 @@ function App() {
     E(mode);
     P(null);
   }
-  async function start(a: Avatar | null) {
-    const r = await api<Run>("runs", { template: setup?.id, player: a });
+  async function start(choice: PlayerChoice) {
+    const r = await api<Run>("runs", { template: setup?.id, ...choice });
     R(r);
     P(null);
     await refresh();
@@ -98,14 +99,14 @@ function App() {
           </button>
           <span className="brand-sub">AI 剧情剧场</span>
           <nav>
-            {["剧本书架", "我的故事", "我的设定"].map((n, i) => (
+            {["剧本书架", "我的故事", "我的设定", "我的自设"].map((n, i) => (
               <button
                 key={n}
                 aria-current={tab === n ? "page" : undefined}
                 className={!run && tab === n ? "active" : ""}
                 onClick={() => go(n)}
               >
-                <I n={["book", "history", "stack"][i]} />
+                <I n={["book", "history", "stack","people"][i]} />
                 {n}
               </button>
             ))}
@@ -188,7 +189,7 @@ function App() {
                 <img className="blank-shelf-art" src="/art/ui/cover-supplement.webp" alt=""/>
               </section>}
             </>
-          ) : (
+          ) : tab === "我的自设" ? <Personas list={lib.personas || []} refresh={refresh}/> : (
             <>
               <div className="page-intro">
                 <div className="page-heading">
@@ -269,6 +270,7 @@ function App() {
       {setup && (
         <Setup
           spec={setup}
+          personas={lib.personas || []}
           close={() => P(null)}
           start={start}
           edit={() => openEditor("edit", setup)}
@@ -284,6 +286,7 @@ function App() {
             if (edited) go("我的设定");
           }}
           settings={() => S(true)}
+          ready={spec=>{E(null);P(spec);void refresh().catch(e=>Q(e.message));}}
         />
       )}
       {settings && (

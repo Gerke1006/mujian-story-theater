@@ -102,7 +102,7 @@ export function startRun(spec, cast, items, player) {
         stage: characters.filter(c => c.met).map(c => c.name),
         theme: theme.id,
         scene: spec.initialScene ?? 0,
-        choices: ["观察四周", "寻找可以交谈的人"],
+        choices: spec.openingChoices?.length>=2 ? [...spec.openingChoices] : ["观察四周", "寻找可以交谈的人"],
         recap: spec.opening,
       },
     ],
@@ -188,6 +188,7 @@ export function context(r, input) {
   return {
     setting,
     sceneOptions: Object.fromEntries(themes.map(t => [t.id, t.scenes])),
+    ...(r.persona ? {playerPersona:{name:r.persona.name,description:r.persona.description}} : {}),
     sceneTheme: r.theme,
     scene: r.scene,
     cast: r.characters,

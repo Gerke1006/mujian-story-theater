@@ -20,6 +20,7 @@ export function openStore(directory) {
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
  CREATE TABLE IF NOT EXISTS config(id INTEGER PRIMARY KEY, value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS templates(id TEXT PRIMARY KEY,value TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS personas(id TEXT PRIMARY KEY,value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY,version INTEGER NOT NULL,value TEXT NOT NULL,updated INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS saves(id TEXT PRIMARY KEY,run TEXT NOT NULL REFERENCES runs(id),name TEXT NOT NULL,turn INTEGER NOT NULL,value TEXT NOT NULL,created INTEGER NOT NULL);
  `);
@@ -45,6 +46,10 @@ export function openStore(directory) {
     db,
     current,
     replace,
+    personas: () => db.prepare("SELECT value FROM personas ORDER BY rowid DESC").all().map(r=>JSON.parse(r.value)),
+    persona: (id) => JSON.parse(db.prepare("SELECT value FROM personas WHERE id=?").get(id)?.value ?? "null"),
+    putPersona: (p) => db.prepare("INSERT INTO personas VALUES(?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value").run(p.id,JSON.stringify(p)),
+    deletePersona: (id) => db.prepare("DELETE FROM personas WHERE id=?").run(id),
     config: () =>
       JSON.parse(
         db.prepare("SELECT value FROM config WHERE id=1").get()?.value ||

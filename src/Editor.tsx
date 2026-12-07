@@ -28,20 +28,20 @@ function draftFrom(initial?: Spec): Draft {
   };
 }
 
-function RecordStrip({ names, active, choose, add, label, thumb }: {
+function RecordStrip({ names, active, choose, add, remove, label, thumb }: {
   names: string[]; active: number; choose: (index: number) => void;
-  add: () => void; label: string; thumb: (index: number) => ReactNode;
+  add: () => void; remove?: (index:number) => void; label: string; thumb: (index: number) => ReactNode;
 }) {
   return <div className="record-strip">
-    {names.map((name, i) => <button key={i} aria-pressed={active === i} onClick={() => choose(i)}>
+    {names.map((name, i) => <span className={remove ? "role-tab" : undefined} key={i}><button aria-pressed={active === i} onClick={() => choose(i)}>
       <span className="record-thumb" aria-hidden="true">{thumb(i)}</span>{name || "未命名" + label}
-    </button>)}
+    </button>{remove && <button className="role-tab-close" aria-label={"删除"+(name || "未命名角色")} title="删除角色" onClick={()=>remove(i)}>×</button>}</span>)}
     <button className="record-add" onClick={add}><I n="plus" size={15}/>添加{label}</button>
   </div>;
 }
 
-export function Editor({ initial, mode, close, settings }: {
-  initial?: Spec; mode: "import" | "edit"; close: (edited:boolean) => void; settings: () => void;
+export function Editor({ initial, mode, close, settings, ready }: {
+  initial?: Spec; mode: "import" | "edit"; close: (edited:boolean) => void; settings: () => void; ready:(spec:Spec)=>void;
 }) {
   const [spec, setSpec] = useState(() => draftFrom(initial));
   const [importing, setImporting] = useState(mode === "import" || initial?.pendingImport === true);
@@ -99,17 +99,18 @@ export function Editor({ initial, mode, close, settings }: {
   function addRole() {
     selectRole(spec.roles.length);
     update({ roles: [...spec.roles, { id: crypto.randomUUID(), name: "", description: "",
-      present: spec.roles.length === 0, look: { ...defaultAvatar } }] });
+      present: false, look: { ...defaultAvatar } }] });
   }
-  function removeRole() {
-    const linked = spec.props.some(p => p.holder === role.id || p.roleIds.includes(role.id));
+  function removeRole(index:number) {
+    const removed=spec.roles[index];
+    const linked = spec.props.some(p => p.holder === removed.id || p.roleIds.includes(removed.id));
     if (linked && !window.confirm("移除这位角色后，其持有的物品将留在场景中，相关人物联系也会移除。确认移除？")) return;
     update({
-      roles: spec.roles.filter(r => r.id !== role.id),
-      props: spec.props.map(p => ({ ...p, holder: p.holder === role.id ? "场景" : p.holder,
-        roleIds: p.roleIds.filter(id => id !== role.id) })),
+      roles: spec.roles.filter(r => r.id !== removed.id),
+      props: spec.props.map(p => ({ ...p, holder: p.holder === removed.id ? "场景" : p.holder,
+        roleIds: p.roleIds.filter(id => id !== removed.id) })),
     });
-    selectRole(Math.max(0, roleIndex - 1));
+    selectRole(Math.max(0, roleIndex - Number(index <= roleIndex)));
   }
   function addProp() {
     selectProp(spec.props.length);
@@ -120,12 +121,18 @@ export function Editor({ initial, mode, close, settings }: {
     try { await work(); } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
-  function parse(again=false) {
+  function parse(again=false,compose=false) {
     if(again && !window.confirm("重新解析成功后会替换当前的人物、物品与世界观设定。继续使用原文重新解析？"))return;
     return perform(async () => {
-      const next=await api<Spec & {importMode?:"local"|"model"}>("parse", {original:again?spec.original:original});
-      if(again && next.importMode==="local"){ setError(next.conflicts[0]+" 当前编辑内容已保留。");return; }
-      setSpec(draftFrom(next)); selectRole(0);selectProp(0);setImporting(false);setSection(null);
+      const next=await api<Spec & {importMode?:"local"|"model"}>(compose?"compose":"parse",compose?snapshot:{original:again?spec.original:original});
+      if((again || compose) && next.importMode==="local"){ setError("AI 暂时无法编排，已保留当前草稿。"+(next.conflicts[0] || ""));return; }
+      const result={...draftFrom(next),id,pendingImport:false};
+      setSpec(result); selectRole(0);selectProp(0);setImporting(false);setSection(null);
+      if(next.importMode==="model" && !next.conflicts.length) {
+        recordEdit(result);
+        const saved=await flushEdit(id);
+        if(saved && !saved.draft) ready(result);
+      }
     });
   }
   function structureLegacy() {
@@ -135,6 +142,7 @@ export function Editor({ initial, mode, close, settings }: {
     });
   }
   const legacy = (section === "roles" && !!spec.characters) || (section === "props" && !!spec.items);
+  const canCompose=!!(spec.original.trim() || spec.world.trim() || spec.title.trim() || spec.rules.trim() || spec.secrets.trim() || spec.opening.trim() || spec.supplement?.trim() || spec.roles.length || spec.props.length || spec.tags?.length || spec.characters.trim() || spec.items.trim());
   const moduleTitle = sections.find(s => s.key === section)?.title;
   return <Modal wide title={importing ? "导入 Prompt" : moduleTitle || "剧本设定"} close={leave} atelier hideTitle={!importing && !section}
     back={section && !importing ? { label: "返回总览", action: overview } : undefined}>
@@ -147,27 +155,25 @@ export function Editor({ initial, mode, close, settings }: {
               e.preventDefault();setError("这次粘贴会超过六万字符，未截断或替换原文。请缩短内容再粘贴。");
             }
           }}
-          placeholder="粘贴你的故事 Prompt，包括世界规则、角色和开场……" onChange={e => {setError("");setOriginal(e.target.value);}} /></label>
-        <p className="hint">可直接粘贴人物卡、分段规则或一段故事。无法确定的称呼与归属可在导入后核对，完整原文会随草稿保存。</p>
+          placeholder="一句灵感也可以。例如：在这座城，人们只能用信件道歉。" onChange={e => {setError("");setOriginal(e.target.value);}} /></label>
+        <p className="hint">导演会保留你写明的设定，补写标题、第一幕和情境行动，再带你选择本局自设。完整原文会随剧本保存。</p>
       </div> : !section ? <nav className="chapter-hub" aria-label="设定章节" ref={hub}>
           {sections.map(s => <button key={s.key} data-section={s.key} onClick={() => navigate(s.key)}>
             <img src={"/art/ui/cover-"+s.key+".webp"} alt="" draggable={false}/><span>{s.title}</span>
           </button>)}
-        </nav> : <div key={section} className={"setting-page page-" + section} ref={content} tabIndex={-1}>
+        </nav> : <div key={section} className={"setting-page page-" + section} ref={content} tabIndex={-1} inert={busy}>
           {section === "world" && <>
             <label>剧本名称<input value={spec.title} maxLength={120} onChange={e => update({ title: e.target.value })} placeholder="为这个故事命名" /></label>
             <TagEditor tags={spec.tags || []} change={tags=>update({tags})}/>
             <label>故事背景与运行机制<textarea rows={3} value={spec.world} onChange={e => update({ world: e.target.value })} placeholder="故事发生在哪里？这里的生活依靠什么机制运转？" /></label>
             <label>世界规则与能力边界<textarea rows={2} value={spec.rules} onChange={e => update({ rules: e.target.value })} placeholder="哪些事可以做到？哪些事必须付出代价？" /></label>
-            <label>公开开场<textarea rows={2} value={spec.opening} onChange={e => update({ opening: e.target.value })} placeholder="写下玩家进入第一幕时看到的情景。" /></label>
+            <label>公开开场<textarea rows={2} value={spec.opening} onChange={e => update({ opening: e.target.value,openingChoices:[] })} placeholder="可留空，交给导演编排第一幕。" /></label>
           </>}
           {section === "roles" && <>
-            <RecordStrip names={spec.roles.map(r => r.name)} active={roleIndex} choose={selectRole} add={addRole} label="角色"
+            <RecordStrip names={spec.roles.map(r => r.name)} active={roleIndex} choose={selectRole} add={addRole} remove={removeRole} label="角色"
               thumb={i => <Portrait look={spec.roles[i].look} />} />
             {role ? <div className="role-sheet">
-              <div className="record-heading"><label>角色姓名<input maxLength={80} value={role.name} onChange={e => updateRole({ name: e.target.value })}/></label>
-                <label className="inline-check"><input type="checkbox" checked={role.present} onChange={e => updateRole({ present: e.target.checked })}/>开场出场</label>
-                <button className="text-btn" onClick={removeRole}>移除角色</button></div>
+              <div className="record-heading"><label>角色姓名<input maxLength={80} value={role.name} onChange={e => updateRole({ name: e.target.value })}/></label></div>
               <AvatarEditor key={role.id} name={role.name} look={role.look} change={look => updateRole({ look })} />
               <label>人物设定<textarea rows={2} value={role.description} onChange={e => updateRole({ description: e.target.value })} placeholder="身份、性格、公开外貌，以及与其他角色的关系。" /></label>
             </div> : <p className="sheet-empty"><I n="people" size={32}/>添加第一位角色后，就可以为其选择立绘和五官。</p>}
@@ -206,13 +212,13 @@ export function Editor({ initial, mode, close, settings }: {
           </>}
           {spec.original && <details><summary>对照 Prompt 原文</summary><pre>{spec.original}</pre><button disabled={busy} onClick={()=>parse(true)}>{busy?"正在解析…":"用原文重新解析"}</button></details>}
       </div>}
-      {(section || importing || spec.conflicts.length>0 || writeError || error) && <div className="editor-footer">
+      {(section || importing || canCompose || spec.conflicts.length>0 || writeError || error) && <div className="editor-footer">
         {error && <p role="alert" className="notice">{error}</p>}
         {writeError && <p className="notice" role="alert">{writeError} <button onClick={sync}>重试</button></p>}
         <div><span className="draft-status" role="status">{writeError || (!section && !importing) ? "" : status}</span>
           {!!spec.conflicts.length && !importing && section !== "supplement" && <button className="text-btn" onClick={() => navigate("supplement")}>核对设定（{spec.conflicts.length}）</button>}
-          {(importing || legacy) && <button className="text-btn" disabled={busy} onClick={settings}><I n="settings"/>模型设置</button>}
-          {importing && <button className="primary" disabled={busy || !original.trim()} onClick={()=>parse()}><I n="spark"/>{busy ? "正在解析…" : "解析设定"}</button>}
+          {(importing || legacy || error || spec.conflicts.length>0) && <button className="text-btn" disabled={busy} onClick={settings}><I n="settings"/>模型设置</button>}
+          {(importing || canCompose) && <button className="primary" disabled={busy || (importing && !original.trim())} onClick={()=>parse(false,!importing)}><I n="spark"/>{busy ? "导演编排中…" : "AI 编排并开局"}</button>}
         </div>
       </div>}
     </div>
