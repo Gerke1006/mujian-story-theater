@@ -411,6 +411,13 @@ test("新发型 18 狼尾短发可用于男款立绘", () => {
   assert.equal(avatar({ ...defaultAvatar, gender: "男", hair: 18 }).hair, 18);
 });
 
+test("新服装 19 卡其长风衣可用于男款立绘", () => {
+  const look = portraitParts({ ...defaultAvatar, gender: "男", hair: 18, outfit: 19 });
+  assert.equal(look.hair, 18);
+  assert.equal(look.outfit, 19);
+  assert.equal(avatar({ ...defaultAvatar, gender: "男", outfit: 19 }).outfit, 19);
+});
+
 test("读回退役素材的存档时保留地点、服装编号和配色，并有可用画面", t => {
   const dir=mkdtempSync(join(tmpdir(),"gezhi-retired-braid-"));
   const store=openStore(dir);
