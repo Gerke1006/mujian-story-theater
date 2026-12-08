@@ -77,33 +77,33 @@ test("只有一款造型也能由 AI 生成姓名与剧情，旧角色卡不会�
   assert.deepEqual(spec.roles[0].look,look);assert.deepEqual(spec.conflicts,[]);
 });
 
-test("校园雨天素材贯通 Prompt、玩家自设、跨场景回合与命名读档",async t=>{
+test("校园素材贯通 Prompt、玩家自设、跨场景回合与命名读档",async t=>{
   const {api}=await fixture(t,async(_,task,data)=>{
     if(task.includes("对照原文校对"))return {conflicts:[]};
     if(task.includes("审稿人"))return {ok:true};
     if(data.intent){
-      assert.equal(data.sceneOptions.school[3],"自行车棚");
-      const shed=data.intent==="去车棚";
-      return {sceneTheme:"school",scene:shed?3:0,stage:["小禾"],
-        lines:[{speaker:"小禾",text:shed?"单车锁上有雨水。":"教室里亮着灯。"}],
-        choices:["去车棚","回教室"],recap:shed?"到车棚":"回教室"};
+      assert.equal(data.sceneOptions.school[2],"放学路口");
+      const gate=data.intent==="去放学路口";
+      return {sceneTheme:"school",scene:gate?2:0,stage:["小禾"],
+        lines:[{speaker:"小禾",text:gate?"路口的灯亮了。":"教室里亮着灯。"}],
+        choices:["去放学路口","回教室"],recap:gate?"到路口":"回教室"};
     }
     return {title:"放学前后",opening:"你在教室里等小禾。",theme:"school",
-      cast:[{name:"小禾",description:"侧编短辫，穿着值日生雨衣",look:{gender:"女"},present:true}]};
+      cast:[{name:"小禾",description:"束发，穿着学院针织衫",look:{gender:"女"},present:true}]};
   });
-  const spec=await api("parse",{original:"在教室等留着侧编短辫、穿值日生雨衣的小禾，一起去车棚。"});
-  assert.deepEqual([spec.initialScene,spec.roles[0].look.hair,spec.roles[0].look.outfit],[0,7,12]);
+  const spec=await api("parse",{original:"在教室等留着束发、穿着学院针织衫的小禾，一起去放学路口。"});
+  assert.deepEqual([spec.initialScene,spec.roles[0].look.hair,spec.roles[0].look.outfit],[0,5,0]);
   const saved=await api("drafts",{...spec,id:crypto.randomUUID()});
-  const look={...defaultAvatar,gender:"女",hair:7,outfit:12,color:"#b9b7bd",skin:3};
+  const look={...defaultAvatar,gender:"女",hair:5,outfit:0,color:"#b9b7bd",skin:3};
   const persona=await api("personas",{name:"值日班长",look});
   let run=await api("runs",{template:saved.id,personaId:persona.id});
   const path="runs/"+run.id;
-  run=await api(path+"/turn",{input:"去车棚",version:run.version});
-  assert.equal(run.scene,3);
-  const [slot]=await api(path+"/saves",{name:"棚下",version:run.version});
+  run=await api(path+"/turn",{input:"去放学路口",version:run.version});
+  assert.equal(run.scene,2);
+  const [slot]=await api(path+"/saves",{name:"路口",version:run.version});
   run=await api(path+"/turn",{input:"回教室",version:run.version});
   assert.equal(run.scene,0);
   run=await api(path+"/restore",{save:slot.id,version:run.version});
-  assert.deepEqual([run.theme,run.scene,run.turn,run.characters[0].look.hair,run.characters[0].look.outfit],["school",3,1,7,12]);
+  assert.deepEqual([run.theme,run.scene,run.turn,run.characters[0].look.hair,run.characters[0].look.outfit],["school",2,1,5,0]);
   assert.deepEqual(run.player,look);
 });

@@ -209,8 +209,7 @@ export function applyTurn(current, proposal, input) {
     p && Number.isInteger(p.scene) && p.scene >= 0,
     "场景编号无效",
   );
-  // 场景上限按所选题材的真实场景列表定，不再写死 0–2：校园已有第 4 个场景，
-  // 其他题材仍为 0–2，越界仍会被拒绝。
+  // 场景上限按所选题材的真实场景列表定，不再写死 0–2，越界仍会被拒绝。
   if (p.sceneTheme !== undefined) {
     requireThat(themes.some(t => t.id === p.sceneTheme), "场景素材引用无效");
   }

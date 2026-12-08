@@ -11,3 +11,8 @@
 Muse 的[原始素材提交](https://github.com/Gerke1006/mujian-story-theater/commit/3f24305d3a0e85600de3dd4dc9c88f87a8881e3f)保留了这批图片及其定位参数。
 
 接入游戏后，雨衣裙摆与长袜之间的露肤区域也纳入肤色切换。脸、双手和腿部共用角色所选肤色，雨衣和长袜保留原色。
+
+## 2026-12-08 · 移除旧画风每日素材
+
+- 2026-12-08 用户决定换新画风，12-06～12-08 三批旧画风素材全部移除，只留新画风。删除 `public/art/head-7.webp`（侧编短辫）、`public/art/outfit-12.webp`（值日生雨衣）、`public/art/school-3.webp`（自行车棚），并删除远端分支 `daily-art-2026-12-06`、`daily-art-2026-12-07`（发型 8、服装 13、场景 city-3）、`daily-art-2026-12-08`（发型 9、服装 14、场景 rail-3）。`shared/catalog.mjs` 女衣橱发型去 7、服装去 12，校园场景去「自行车棚」；`src/Portrait.tsx` 去发型 7 定标与服装 12 露腿带；`src/anchors.json` 去服装 12 锚点；`server/setting.mjs` 去车棚地点词；回归测试改为断言 7/12/场景 3 不可用。发型 6「已下架」占位与 `avatar()` 回退保留。`docs/daily-art-agent.md` 已换为新画风指令（多层染色与 13 动作服装体系），并清理了行尾空白。
+- 通过的检查：`npm test` 22/22 通过；`npm run build` 通过；`git diff --check` 通过。

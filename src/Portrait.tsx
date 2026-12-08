@@ -29,12 +29,10 @@ const heads = [
   { neck: [239, 474], near: 262, far: 404, eyeY: 298, nose: [369,345], mouth: [346,391] },
   // 6 号发型已下架：占位与默认发型一致，但该编号永不进入衣橱，avatar() 会先回退。
   { neck: [223, 479], near: 231, far: 377, eyeY: 295, nose: [341,343], mouth: [315,390] },
-  // 7 侧编短辫（2026-12-06）：按 512×512 成品实测的肤区定标。
-  { neck: [242, 479], near: 255, far: 389, eyeY: 298, nose: [363,344], mouth: [337,391] },
 ];
 const skinOffsets = [[17,16,17], [0,0,0], [-31,-36,-38], [-77,-81,-80]];
 // Exposed legs between the skirt hem and socks, in relative body-image coordinates.
-const bareLegBands: Record<number, readonly [number, number]> = { 0: [.57,.89], 12: [.61,.78] };
+const bareLegBands: Record<number, readonly [number, number]> = { 0: [.57,.89] };
 const painted = new Map<string, HTMLCanvasElement>();
 const skinMasks = new Map<number, HTMLCanvasElement>();
 
