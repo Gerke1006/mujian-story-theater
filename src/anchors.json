@@ -1031,19 +1031,19 @@
       },
       "cover": {
         "position": [
-          100,
-          279
+          75,
+          234
         ],
         "headOffset": [
-          1,
-          14
+          -5,
+          8
         ],
-        "headAngle": 9,
+        "headAngle": 7,
         "foreground": [
-          75,
-          6,
-          49,
-          95
+          92,
+          0,
+          60,
+          72
         ]
       },
       "behind": {

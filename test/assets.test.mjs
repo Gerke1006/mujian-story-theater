@@ -75,6 +75,24 @@ test("旧素材编号按相似外形映射至现有立绘，保留存档编号�
   }
 });
 
+test("卡其长风衣的掩口手部范围覆盖狼尾短发的嘴部锚点", async () => {
+  const { heads, poses, outfitWidthScales } = JSON.parse(
+    await readFile(new URL("../src/anchors.json", import.meta.url), "utf8"),
+  );
+  const { position: [hx, hy], mouth: [mx, my], neck: [nx, ny] } = heads[18];
+  const { position: [bx, by], headOffset: [dx, dy], headAngle, foreground: [x, y, width, height] } =
+    poses[19].cover;
+  const tilt = headAngle * Math.PI / 180;
+  const pivotX = hx + dx + nx;
+  const mouthX = pivotX + (mx - nx) * Math.cos(tilt) - (my - ny) * Math.sin(tilt);
+  const mouthY = hy + dy + ny + (mx - nx) * Math.sin(tilt) + (my - ny) * Math.cos(tilt);
+  const scale = outfitWidthScales[19] ?? 1;
+  const handX = pivotX + (bx + x - pivotX) * scale;
+  const handY = by + y;
+  assert.ok(handX <= mouthX && mouthX < handX + width * scale);
+  assert.ok(handY <= mouthY && mouthY < handY + height);
+});
+
 test("说话口型会随文字变化，标点停顿并在有限时间内结束", () => {
   const frames = speechFrames("你好，来这里。");
   assert.ok(new Set(frames.map(f => f.shape).filter(Boolean)).size > 1);
