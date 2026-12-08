@@ -404,6 +404,13 @@ test("古风江湖第 4 场景江边茶棚可用，越界场景被拒绝", () =>
   assert.equal(openingBackdrop({ theme: "river", opening: "去江边茶棚等人。", world: "", title: "" }).scene, 3);
 });
 
+test("新发型 18 狼尾短发可用于男款立绘", () => {
+  const look = portraitParts({ ...defaultAvatar, gender: "男", hair: 18, outfit: 13 });
+  assert.equal(look.hair, 18);
+  assert.equal(look.outfit, 13);
+  assert.equal(avatar({ ...defaultAvatar, gender: "男", hair: 18 }).hair, 18);
+});
+
 test("读回退役素材的存档时保留地点、服装编号和配色，并有可用画面", t => {
   const dir=mkdtempSync(join(tmpdir(),"gezhi-retired-braid-"));
   const store=openStore(dir);
