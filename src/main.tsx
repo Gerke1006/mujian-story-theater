@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { bg } from "../shared/catalog.mjs";
 import {
   api,
-  date,
   type PlayerChoice,
   type Library,
   type Run,
@@ -14,9 +12,17 @@ import { Settings, Setup } from "./Forms";
 import { Editor } from "./Editor";
 import { recoverEdits } from "./autosave";
 import { Stage } from "./Stage";
-import { Tags } from "./Tags";
 import { Personas } from "./Personas";
+import { Scripts } from "./Scripts";
+import { WorkspaceCover } from "./WorkspaceCover";
 import "./style.css";
+import "./paper.css";
+
+const modules = [
+  { id: "characters", label: "人物设定", art: "people" },
+  { id: "scripts", label: "剧本设定", art: "scripts" },
+] as const;
+type Module = (typeof modules)[number]["id"];
 
 function App() {
   const [night, setNight] = useState(() => {
@@ -33,7 +39,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", night ? "#141922" : "#f3f5f8");
+      ?.setAttribute("content", night ? "#17212b" : "#ebeae5");
     try {
       localStorage.setItem("mujian-theme", theme);
     } catch {
@@ -45,7 +51,7 @@ function App() {
       templates: [],
       config: { base: "", model: "", hasKey: false },
     }),
-    [tab, T] = useState("剧本书架"),
+    [tab, T] = useState<Module>("scripts"),
     [editor, E] = useState<"import" | "edit" | null>(null),
     [editing, X] = useState<Spec>(),
     [settings, S] = useState(false),
@@ -67,7 +73,7 @@ function App() {
       Q((e as Error).message);
     }
   }
-  function go(t: string) {
+  function go(t: Module) {
     R(null);
     T(t);
     window.scrollTo(0,0);
@@ -84,33 +90,19 @@ function App() {
     P(null);
     await refresh();
   }
-  const shelf = [...lib.templates.filter(s=>!s.draft), ...(lib.examples || [])];
   return (
     <>
       {!run && <header>
         <div className="head-wrap">
           <button
             className="brand"
-            onClick={() => go("剧本书架")}
+            onClick={() => go("scripts")}
             aria-label="格致工坊首页"
           >
             <img className="brand-mark" src="/favicon.svg" alt="" />
             格致工坊
           </button>
           <span className="brand-sub">AI 剧情剧场</span>
-          <nav>
-            {["剧本书架", "我的故事", "我的设定", "我的自设"].map((n, i) => (
-              <button
-                key={n}
-                aria-current={tab === n ? "page" : undefined}
-                className={!run && tab === n ? "active" : ""}
-                onClick={() => go(n)}
-              >
-                <I n={["book", "history", "stack","people"][i]} />
-                {n}
-              </button>
-            ))}
-          </nav>
           <button
             className="theme-switch"
             aria-label="夜间模式"
@@ -141,129 +133,20 @@ function App() {
           night={night}
           toggleTheme={() => setNight(!night)}
           update={R}
-          exit={() => go("剧本书架")}
+          exit={() => go("scripts")}
           settings={() => S(true)}
         />
       ) : (
         <main className="library">
-          {tab === "剧本书架" ? (
-            <>
-              <div className="page-intro">
-                <div className="page-heading">
-                  <span className="accent-bar" />
-                  <h1>剧本书架</h1>
-                </div>
-                {!!shelf.length && <div className="create-tools">
-                  <button onClick={()=>openEditor("import")}><I n="upload"/>导入 Prompt</button>
-                  <button className="ink" onClick={()=>openEditor("edit")}><I n="pen"/>自己写设定</button>
-                </div>}
-              </div>
-              {lib.runs.length > 0 && (
-                <button
-                  className="continue"
-                  onClick={() => resume(lib.runs[0].id)}
-                >
-                  <I n="history" />
-                  <strong>继续故事</strong>
-                  <span>
-                    {lib.runs[0].title} · 第 {lib.runs[0].turn} 轮
-                  </span>
-                  <I n="arrow" />
-                </button>
-              )}
-              {shelf.length ? <div className="grid">
-                {shelf.map(s=><button className="world-card" key={s.id} onClick={()=>P(s)}>
-                  <div className="cover"><img src={bg(s.theme,s.initialScene)} alt=""/></div>
-                  <div className="card-body"><h3>{s.title}</h3><Tags items={s.tags}/><p>{s.opening}</p></div>
-                </button>)}
-              </div> : <section className="blank-shelf">
-                <div className="blank-shelf-copy">
-                  <span className="empty-kicker">格致工坊 · 创作手记</span>
-                  <h2>写下你的第一幕</h2>
-                  <p>{lib.templates.length ? "已保存的草稿可以在「我的设定」里续写。完成后，剧本就会出现在这里。" : "书架上还没有剧本。可以从一个人物开始，也可以带来你喜欢的 Prompt。"}</p>
-                  <div className="blank-actions">
-                    <button className="primary" onClick={()=>openEditor("edit")}><I n="pen"/>自己写设定</button>
-                    <button onClick={()=>openEditor("import")}><I n="upload"/>导入 Prompt</button>
-                  </div>
-                </div>
-                <img className="blank-shelf-art" src="/art/ui/cover-supplement.webp" alt=""/>
-              </section>}
-            </>
-          ) : tab === "我的自设" ? <Personas list={lib.personas || []} refresh={refresh}/> : (
-            <>
-              <div className="page-intro">
-                <div className="page-heading">
-                  <span className="accent-bar" />
-                  <h1>{tab}</h1>
-                </div>
-                {tab === "我的设定" && (
-                  <button className="ink" onClick={() => openEditor("edit")}>
-                    <I n="plus" />
-                    新建设定
-                  </button>
-                )}
-              </div>
-              {tab === "我的故事" ? (
-                lib.runs.length ? (
-                  <div className="grid">
-                    {lib.runs.map((r) => (
-                      <button
-                        key={r.id}
-                        className="world-card"
-                        onClick={() => resume(r.id)}
-                      >
-                        <div className="cover">
-                          <img src={bg(r.theme)} alt="" />
-                        </div>
-                        <div className="card-body">
-                          <h3>{r.title}</h3>
-                          <p>
-                            第 {r.turn} 轮 · {date(r.updated)}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <Empty
-                    icon="history"
-                    title="还没有进行中的故事"
-                    action="选择剧本"
-                    click={() => go("剧本书架")}
-                  />
-                )
-              ) : lib.templates.length ? (
-                <div className="grid">
-                  {lib.templates.map((s) => (
-                    <article key={s.id} className="world-card">
-                      <div className="cover">
-                        <img src={bg(s.theme, s.initialScene)} alt="" />
-                      </div>
-                      <div className="card-body">
-                        <h3>{s.title.trim() || (s.pendingImport ? "未解析的 Prompt" : "未命名设定")}</h3>
-                        <Tags items={s.tags}/>
-                        <p>{s.draft ? "草稿 · " + (s.draftReason || "待补全") : s.opening}</p>
-                        <div className="actions">
-                          <button onClick={() => openEditor("edit", s)}>
-                            编辑
-                          </button>
-                          <button className="primary" disabled={s.draft} onClick={() => P(s)}>
-                            开新局
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <Empty
-                  icon="pen"
-                  title="还没有保存的设定"
-                  action="导入我的 Prompt"
-                  click={() => openEditor("import")}
-                />
-              )}
-            </>
+          <nav className="workspace-switcher" aria-label="工作台">
+            {modules.map(({ id, label, art }) => (
+              <WorkspaceCover key={id} art={art} title={label} active={tab === id} select={() => T(id)} />
+            ))}
+          </nav>
+          {tab === "characters" ? (
+            <Personas list={lib.personas || []} defaultId={lib.defaultPersonaId} refresh={refresh} />
+          ) : (
+            <Scripts library={lib} edit={openEditor} resume={resume} setup={P} />
           )}
         </main>
       )}
@@ -271,6 +154,7 @@ function App() {
         <Setup
           spec={setup}
           personas={lib.personas || []}
+          defaultId={lib.defaultPersonaId}
           close={() => P(null)}
           start={start}
           edit={() => openEditor("edit", setup)}
@@ -281,12 +165,13 @@ function App() {
         <Editor
           mode={editor}
           initial={editing}
+          personas={lib.personas ?? []}
+          personasChanged={refresh}
           close={(edited) => {
             E(null);
-            if (edited) go("我的设定");
+            if (edited) void refresh().catch(e => Q(e.message));
           }}
           settings={() => S(true)}
-          ready={spec=>{E(null);P(spec);void refresh().catch(e=>Q(e.message));}}
         />
       )}
       {settings && (
@@ -297,28 +182,6 @@ function App() {
         />
       )}
     </>
-  );
-}
-function Empty({
-  icon,
-  title,
-  action,
-  click,
-}: {
-  icon: string;
-  title: string;
-  action: string;
-  click: () => void;
-}) {
-  return (
-    <div className="empty">
-      <I n={icon} size={32} />
-      <h2>{title}</h2>
-      <button onClick={click}>
-        {action}
-        <I n="arrow" />
-      </button>
-    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(

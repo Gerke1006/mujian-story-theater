@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { themes } from "../shared/catalog.mjs";
+import { sceneName, portraitLibraryReady } from "../shared/catalog.mjs";
 import { Portrait } from "./Portrait";
 import { I, Modal } from "./ui";
 import type { Actor, Run } from "./types";
@@ -32,7 +32,7 @@ function Profiles({ run, turn }: { run: Run; turn: TurnPage }) {
   if (selected) return <>
     <section className="folio-leaf portrait-detail">
       <button className="archive-back" onClick={back}><I n="left" />返回人物图鉴</button>
-      <Picture actor={selected}/>
+      {portraitLibraryReady && <Picture actor={selected}/>}
     </section>
     <section className="folio-leaf reading-leaf">
       <header className="folio-heading"><small>{run.title}</small><h3>{selected.name}</h3></header>
@@ -48,8 +48,10 @@ function Profiles({ run, turn }: { run: Run; turn: TurnPage }) {
     {!run.characters.length && <p>遇见的人物会收录在这里。</p>}
     <div className="portrait-pages">
       {[spread.slice(0, split), spread.slice(split)].map((characters, side) => <div className="portrait-gallery" key={side} data-count={characters.length}>
-        {characters.map(c => <button key={c.name} className="portrait-entry" aria-label={"查看" + c.name + "的档案"} title={c.name}
-          onClick={() => turn(true, () => select(c))}><Picture actor={c}/></button>)}
+        {characters.map(c => <button key={c.name} className={portraitLibraryReady ? "portrait-entry" : "portrait-entry name-entry"} aria-label={"查看" + c.name + "的档案"} title={c.name}
+          onClick={() => turn(true, () => select(c))}>
+          {portraitLibraryReady ? <Picture actor={c}/> : <><span>{c.name}</span><I n="right" size={14}/></>}
+        </button>)}
       </div>)}
     </div>
     <Pager page={page} count={Math.ceil(run.characters.length / perSpread)} go={n => turn(n > page, () => setPage(n))}/>
@@ -118,7 +120,7 @@ function Journal({ run, turn }: { run: Run; turn: TurnPage }) {
     <div className="journal-window">
       <div ref={columns} className="journal-columns" style={{ transform: `translateX(-${page * layout.stride}px)` }}>
         {run.history.map((entry, i) => <section key={i} className="journal-round">
-          <h4>{turnName(i)} · {themes.find(t => t.id === (entry.theme || run.theme))!.scenes[entry.scene]}</h4>
+          <h4>{turnName(i)} · {sceneName(entry.theme || run.theme, entry.scene)}</h4>
           {entry.input && <p><b>我</b>{entry.input}</p>}
           {entry.lines.map((line, j) => <p key={j}><b>{line.speaker}</b>{line.text}</p>)}
         </section>)}

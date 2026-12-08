@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { builtins, defaultAvatar, outfits, themes } from "../shared/catalog.mjs";
+import { bg, builtins, defaultAvatar, outfits, portraitParts, sceneName, themes } from "../shared/catalog.mjs";
 import { makeApp } from "../server/main.mjs";
 import {
   applyTurn,
@@ -51,6 +51,24 @@ function proposal(i) {
     recap: "第" + i + "轮与程渡交谈。",
   };
 }
+test("演出指示随对白入档，忽略未出场人物和未知差分", () => {
+  const old = builtinStart(rail, null);
+  const turn = applyTurn(old, { ...proposal(1), lines: [
+    { speaker: "旁白", text: "程渡停下脚步。", acting: [
+      { name: "程渡", pose: "后撤" },
+      { name: "程渡", expression: "紧张" },
+      { name: "玩家", pose: "招手" },
+      { name: "陌生人", expression: "害羞" },
+    ] },
+    { speaker: "程渡", text: "你听到什么了吗？", expression: "困惑", pose: "摊手" },
+    { speaker: "程渡", text: "等等。", expression: "旧表情", pose: "未知动作" },
+  ] }, "听广播");
+  assert.deepEqual(publicRun(turn).history.at(-1).lines, [
+    { speaker: "旁白", text: "程渡停下脚步。", acting: [{ name: "程渡", pose: "后撤", expression: "紧张" }] },
+    { speaker: "程渡", text: "你听到什么了吗？", expression: "困惑", pose: "摊手" },
+    { speaker: "程渡", text: "等等。", expression: "平静" },
+  ]);
+});
 async function listen(server) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -357,10 +375,14 @@ test("两套衣橱的编号互不重叠，导入和新角色只能使用对应�
   assert.equal(turn.characters.at(-1).look.outfit,changed.outfit);
 });
 
-test("旧画风素材已移除：发型 7、服装 12、校园场景 3 不可用，发型 6 仍回退", () => {
+test("新发型与服装可用，退役编号可读，校园场景越界被拒绝", () => {
   assert.equal(avatar({ hair: 6 }).hair, defaultAvatar.hair);
-  assert.equal(avatar({ hair: 7 }).hair, defaultAvatar.hair);
-  assert.equal(avatar({ outfit: 12 }).outfit, defaultAvatar.outfit);
+  assert.equal(avatar({ hair: 7, gender:"女性" }).hair, 8);
+  assert.equal(avatar({ hair: 7, gender:"男" }).hair, defaultAvatar.hair);
+  for (const id of [8,9,10,11]) assert.equal(avatar({hair:id}).hair,id);
+  assert.equal(avatar({ outfit: 18 }).outfit, 18);
+  assert.equal(outfits[12], "");
+  assert.equal(portraitParts(avatar({ gender:"女", outfit:12 })).outfit, 14);
   assert.equal(avatar({ outfit: outfits.length }).outfit, defaultAvatar.outfit);
   const school = builtinStart(builtins[1], null);
   const outside = id => themes.find(t => t.id === id).scenes.length;
@@ -376,8 +398,37 @@ test("古风江湖第 4 场景江边茶棚可用，越界场景被拒绝", () =>
   const stall = applyTurn(river, { ...proposal(1), stage: ["沈汀"], lines: [{ speaker: "沈汀", text: "茶棚的灯还亮着，等船的人还没走。", expression: "平静" }], scene: 3 }, "去江边茶棚");
   assert.equal(stall.scene, 3);
   assert.equal(stall.theme, "river");
+  assert.equal(sceneName(stall.theme, stall.scene), "江边茶棚");
+  assert.equal(bg(stall.theme, stall.scene), "/art/river-3.webp");
   assert.throws(() => applyTurn(river, { ...proposal(1), scene: outside("river") }, "继续"), /场景编号无效/);
   assert.equal(openingBackdrop({ theme: "river", opening: "去江边茶棚等人。", world: "", title: "" }).scene, 3);
+});
+
+test("读回退役素材的存档时保留地点、服装编号和配色，并有可用画面", t => {
+  const dir=mkdtempSync(join(tmpdir(),"gezhi-retired-braid-"));
+  const store=openStore(dir);
+  t.after(()=>{store.db.close();rmSync(dir,{recursive:true,force:true});});
+  const look={...defaultAvatar,gender:"女",hair:7,outfit:12,color:"#617982",eyes:2,skin:3};
+  const next={...look,hair:8};
+  const spec=structuredClone(builtins[1]);
+  spec.roles[0].look=look; store.template(spec);
+  const persona={id:"old",name:"小禾",look}; store.putPersona(persona);
+  const r=builtinStart(spec,null);
+  Object.assign(r,{player:look,persona});r.characters[0].look=look;
+  r.scene=3;
+  r.history[0].scene=3;
+  store.create(r);store.save(r,"换装前");
+  assert.deepEqual(store.templates()[0].roles[0].look,next);
+  assert.deepEqual(store.personas()[0].look,next);
+  assert.deepEqual(store.persona("old").look,next);
+  for(const run of [store.current(r.id),store.restore(r.id,store.saves(r.id)[0].id,r.version)]){
+    for (const actual of [run.spec.roles[0].look,run.characters[0].look,run.player,run.persona.look])
+      assert.deepEqual(actual,next);
+    assert.equal(run.scene,3);
+    assert.equal(context(run,"观察自行车棚").sceneName,"自行车棚");
+    assert.equal(sceneName(run.history[0].theme,run.history[0].scene),"自行车棚");
+    assert.equal(bg(run.theme,run.scene),"/art/school-2.webp");
+  }
 });
 
 test("自动保存保留半成品、同一份设定连续修改及待解析 Prompt，已开局的故事不受影响",async t=>{

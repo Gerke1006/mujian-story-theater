@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve, extname, sep } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { builtins, themes, dressForGender } from "../shared/catalog.mjs";
+import { builtins, themes, dressForGender, canStartTemplate } from "../shared/catalog.mjs";
 import {
   requireThat,
   cleanText,
@@ -12,7 +13,7 @@ import {
   builtinStart,
   publicRun,
 } from "./engine.mjs";
-import { chat, parsePrompt, prepare, advance, endpoint } from "./director.mjs";
+import { chat, parsePrompt, prepare, advance, endpoint, OocConfirmation } from "./director.mjs";
 import { sheets, modelSheets, openingBackdrop } from "./setting.mjs";
 import { storyTags } from "../shared/tags.mjs";
 import { openStore } from "./store.mjs";
@@ -98,6 +99,7 @@ function mergeConfig(old, c) {
 export function makeApp(dir = join(root, "data"), model = chat, {examples = false} = {}) {
   const store = openStore(dir);
   const busy = new Set();
+  const confirmationKey = randomBytes(32);
   const server = createServer(async (req, res) => {
     const json = (code, value) => {
       res.writeHead(code, {
@@ -133,6 +135,7 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
             examples: examples ? builtins : [],
             templates: store.templates(),
             personas: store.personas(),
+            defaultPersonaId: store.defaultPersona(),
             runs: store.runs(),
             config: safeConfig(store.config()),
           };
@@ -145,6 +148,11 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
           store.putPersona(result);
         } else if (post && pathname === "/api/personas/delete") {
           store.deletePersona(cleanText(b.id,100)); result={ok:true};
+        } else if (post && pathname === "/api/personas/default") {
+          const id = cleanText(b.id, 100);
+          requireThat(store.persona(id), "找不到自设方案");
+          store.setDefaultPersona(id);
+          result = { id };
         } else if (post && pathname === "/api/config") {
           const c = mergeConfig(store.config(), b);
           store.setConfig(c);
@@ -181,10 +189,20 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
             (t) => t.id === b.template,
           );
           requireThat(spec, "找不到设定");
-          requireThat(!spec.draft && !spec.conflicts?.length, spec.draftReason || "请先完成设定核对");
-          if (!spec.builtin) spec = { ...spec, ...template(spec) };
-          const persona=b.personaId ? store.persona(cleanText(b.personaId,100)) : null;
-          requireThat(!b.personaId || persona,"这份自设已被删除，请重新选择");
+          requireThat(canStartTemplate(spec), spec.draftReason || "请先完成设定核对");
+          if (!spec.builtin) {
+            if (spec.draft) {
+              const { id, draft, draftReason, pendingImport, conflicts, ...authored } = spec;
+              const opening = await parsePrompt(store.config(), spec.original, model, authored);
+              requireThat(opening.importMode === "model" && !opening.conflicts.length,
+                opening.conflicts[0] || "导演未能完成开场，请重试");
+              spec = { ...opening, id };
+            }
+            spec = { ...spec, ...template(spec) };
+          }
+          const personaId = b.personaId === undefined && b.player === undefined ? store.defaultPersona() : b.personaId;
+          const persona = personaId ? store.persona(cleanText(personaId,100)) : null;
+          requireThat(!personaId || persona,"这份自设已被删除，请重新选择");
           const player=b.hidePersona ? null : persona?.look ?? b.player;
           let r;
           if (spec.builtin) r = builtinStart(spec, player);
@@ -221,15 +239,25 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
               result = publicRun(store.restore(id, b.save, b.version));
             else if (op === "turn") {
               requireThat(!busy.has(id), "本轮正在生成，请稍候");
+              const input = cleanText(b.input, 5000);
+              const expected = createHmac("sha256", confirmationKey).update(JSON.stringify([id, r.version, input])).digest("hex");
+              const confirmed = typeof b.confirmation === "string" && /^[0-9a-f]{64}$/.test(b.confirmation) &&
+                timingSafeEqual(Buffer.from(b.confirmation, "hex"), Buffer.from(expected, "hex"));
+              requireThat(b.confirmation === undefined || confirmed, "这次确认已失效，请重新发送");
               busy.add(id);
               try {
                 const next = await advance(
                   store.config(),
                   r,
-                  cleanText(b.input, 5000),
+                  input,
                   model,
+                  { oocConfirmed: confirmed },
                 );
                 result = publicRun(store.replace(id, r.version, next));
+              } catch (error) {
+                if (!(error instanceof OocConfirmation)) throw error;
+                json(409, { error: error.message, confirmation: expected });
+                return;
               } finally {
                 busy.delete(id);
               }

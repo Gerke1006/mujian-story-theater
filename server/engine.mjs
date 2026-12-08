@@ -1,4 +1,4 @@
-import { themes, defaultAvatar, faceOptions, expressions, hairs, outfits, dressForGender } from "../shared/catalog.mjs";
+import { themes, defaultAvatar, faceOptions, expressions, poses, outfits, dressForGender, resolveHair, sceneName } from "../shared/catalog.mjs";
 export function requireThat(ok, message) {
   if (!ok) throw Error(message);
 }
@@ -14,14 +14,12 @@ export function cleanText(value, limit = 30000) {
 export function avatar(input = {}) {
   input ??= {};
   const result = { ...defaultAvatar };
+  result.hair = resolveHair(input.hair, input.gender);
   for (const [key, max] of Object.entries({
-    hair: hairs.length-1,
     skin: 3,
     outfit: outfits.length-1,
     ...Object.fromEntries(Object.entries(faceOptions).map(([key, choices]) => [key, choices.length - 1])),
   })) {
-    // 6 号发型已下架：即使编号在 hairs 数组范围内，也按旧存档回退为默认发型。
-    if (key === "hair" && input[key] === 6) continue;
     if (Number.isInteger(input[key]) && input[key] >= 0 && input[key] <= max)
       result[key] = input[key];
   }
@@ -135,7 +133,8 @@ export function builtinStart(spec, player) {
   r.characters[0].met = true;
   r.history[0].stage = [t.npc];
   const moods = { rail: "担忧", school: "惊讶", city: "平静", river: "坚定", fantasy: "微笑", future: "担忧" };
-  r.history[0].lines.push({ speaker: t.npc, text: introductions[t.id], expression: moods[t.id] });
+  const gestures = { rail: "摊手", school: "指向", city: "招手", river: "抱臂", fantasy: "摊手", future: "后撤" };
+  r.history[0].lines.push({ speaker: t.npc, text: introductions[t.id], expression: moods[t.id], pose: gestures[t.id] });
   r.history[0].choices = ["和" + t.npc + "交谈", "观察" + t.scenes[0]];
   return r;
 }
@@ -151,7 +150,7 @@ export function context(r, input) {
     [
       input,
       ...latest.stage,
-      themes.find((t) => t.id === r.theme).scenes[r.scene],
+      sceneName(r.theme, r.scene),
       ...r.items.filter((i) => i.owner === "玩家").map((i) => i.name),
     ].join(" "),
   );
@@ -193,6 +192,7 @@ export function context(r, input) {
     ...(r.persona ? {playerPersona:{name:r.persona.name,description:r.persona.description}} : {}),
     sceneTheme: r.theme,
     scene: r.scene,
+    sceneName: sceneName(r.theme, r.scene),
     cast: r.characters,
     stock: r.items,
     playerAvatar: r.player,
@@ -258,6 +258,8 @@ export function applyTurn(current, proposal, input) {
   );
   for (const name of p.stage)
     r.characters.find((c) => c.name === name).met = true;
+  const onStage = new Set(p.stage);
+  if (r.player) onStage.add("玩家");
   const lines = p.lines.map((l) => {
     requireThat(
       l.speaker === "旁白" ||
@@ -266,7 +268,21 @@ export function applyTurn(current, proposal, input) {
       "说话人未在场",
     );
     const line = { speaker: l.speaker, text: cleanText(l.text, 2500) };
-    if (l.speaker !== "旁白") line.expression = expressions.includes(l.expression) ? l.expression : "平静";
+    if (l.speaker !== "旁白") {
+      line.expression = expressions.includes(l.expression) ? l.expression : "平静";
+      if (poses.includes(l.pose)) line.pose = l.pose;
+    }
+    if (Array.isArray(l.acting)) {
+      const acting = new Map();
+      for (const cue of l.acting) {
+        if (!onStage.has(cue?.name)) continue;
+        const entry = { name: cue.name };
+        if (expressions.includes(cue.expression)) entry.expression = cue.expression;
+        if (poses.includes(cue.pose)) entry.pose = cue.pose;
+        if (entry.expression || entry.pose) acting.set(entry.name, { ...acting.get(entry.name), ...entry });
+      }
+      if (acting.size) line.acting = [...acting.values()];
+    }
     return line;
   });
   const owner = (n) => names.has(n) || n === "玩家" || n === "场景";

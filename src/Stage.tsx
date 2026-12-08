@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { themes, bg } from "../shared/catalog.mjs";
-import { api, date, type Run, type Save } from "./types";
+import { useState, type CSSProperties } from "react";
+import { bg, portraitLibraryReady, sceneName } from "../shared/catalog.mjs";
+import { api, date, TurnConfirmation, type ActingCue, type Run, type Save } from "./types";
 import { I, Modal } from "./ui";
 import { Portrait } from "./Portrait";
 import { Archive, type ArchivePanel } from "./Archive";
@@ -20,20 +20,32 @@ export function Stage({
   night: boolean;
   toggleTheme: () => void;
 }) {
-  const entry = run.history.at(-1)!,
-    theme = themes.find((t) => t.id === run.theme)!;
+  const entry = run.history.at(-1)!;
+  const location = sceneName(run.theme, run.scene);
   const [line, L] = useState(0),
     [writing, setWriting] = useState(false),
     [panel, P] = useState<Panel | null>(null),
     [saves, V] = useState<Save[]>([]),
     [name, N] = useState(""),
     [busy, W] = useState(false),
-    [error, E] = useState("");
+    [error, E] = useState(""),
+    [confirmation, setConfirmation] = useState<{ text: string; token: string } | null>(null);
   const draftKey = "mujian:" + run.id + ":" + run.version;
   const [input, U] = useState(() => sessionStorage.getItem(draftKey) || "");
   const at = Math.min(line, entry.lines.length - 1),
     done = at === entry.lines.length - 1;
-  const expressions = new Map(entry.lines.slice(0, at + 1).map(l => [l.speaker, l.expression]));
+  const current = entry.lines[at];
+  const direction = new Map<string, ActingCue>();
+  for (const line of entry.lines.slice(0, at + 1)) {
+    const previous = direction.get(line.speaker);
+    if (line.speaker !== "旁白") direction.set(line.speaker, {
+      name: line.speaker,
+      expression: line.expression ?? previous?.expression,
+      pose: line.pose ?? previous?.pose,
+    });
+    for (const cue of line.acting ?? []) direction.set(cue.name, { ...direction.get(cue.name), ...cue });
+  }
+  const speechKey = run.id + ":" + run.version + ":" + at;
   const cmd = (op: string, data: unknown) =>
     api<Run>("runs/" + run.id + "/" + op, data);
   const write = (s: string) => {
@@ -45,19 +57,21 @@ export function Stage({
     U("");
     L(0);
     setWriting(false);
+    setConfirmation(null);
     E("");
     update(r);
   };
-  async function send(text: string) {
+  async function send(text: string, token?: string) {
     if (busy || !text.trim()) return;
     write(text);
     setWriting(true);
     W(true);
     E("");
     try {
-      show(await cmd("turn", { input: text.trim(), version: run.version }));
+      show(await cmd("turn", { input: text.trim(), version: run.version, confirmation: token }));
     } catch (e) {
-      E((e as Error).message);
+      if (e instanceof TurnConfirmation) setConfirmation({ text, token: e.token });
+      else E((e as Error).message);
     } finally {
       W(false);
     }
@@ -85,7 +99,7 @@ export function Stage({
           <div className="stage-hud">
             <div className="scene-heading">
               <h1>{run.title}</h1>
-              <span>{theme.scenes[run.scene] === run.title ? "" : theme.scenes[run.scene] + " · "}第 {run.turn} 轮</span>
+              <span>{location === run.title ? "" : location + " · "}第 {run.turn} 轮</span>
             </div>
             <div className="stage-icons" role="group" aria-label="剧情工具">
               {([["人物图鉴", "people"], ["剧情记录", "journal"], ["背包", "bag"], ["设置", "settings"]] as const).map(([p, icon]) => (
@@ -95,19 +109,21 @@ export function Stage({
               ))}
             </div>
           </div>
-          <div className="cast">
+          {portraitLibraryReady && <div className="cast" style={{ "--actor-count": Math.max(1, cast.length) } as CSSProperties}>
             {cast.map((c, i) => (
               <div key={c.name} className={[
                 "actor", i >= cast.length / 2 ? "flip" : "",
-                entry.lines[at].speaker === c.name ? "speaking" : "",
+                current.speaker === c.name ? "speaking" : "",
               ].join(" ")}>
-                <Portrait look={c.look} expression={expressions.get(c.name)} />
+                <Portrait look={c.look} expression={direction.get(c.name)?.expression} pose={direction.get(c.name)?.pose}
+                  speech={!writing && !panel && !busy && current.speaker === c.name
+                    ? { key: speechKey, text: current.text } : undefined} />
               </div>
             ))}
-          </div>
+          </div>}
         </div>
         <section className="dialogue" aria-label="剧情框">
-          <strong className="speaker">{writing ? "我" : entry.lines[at].speaker}</strong>
+          <strong className="speaker">{writing || current.speaker === "玩家" ? "我" : current.speaker}</strong>
           {writing ? (
             <form
               className="reply"
@@ -199,6 +215,16 @@ export function Stage({
           )}
         </section>
       </section>
+      {confirmation && <Modal title="您输入的内容可能 OOC，是否确认输入？" close={() => { if (!busy) setConfirmation(null); }}>
+        <p className="ooc-input">{confirmation.text}</p>
+        <div className="actions">
+          <button disabled={busy} onClick={() => setConfirmation(null)}>返回修改</button>
+          <button className="primary" disabled={busy} onClick={() => {
+            setConfirmation(null);
+            void send(confirmation.text, confirmation.token);
+          }}>确认输入</button>
+        </div>
+      </Modal>}
       {(panel === "人物图鉴" || panel === "剧情记录" || panel === "背包") && (
         <Archive panel={panel} run={run} close={() => P(null)} />
       )}

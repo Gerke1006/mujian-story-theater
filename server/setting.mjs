@@ -35,10 +35,10 @@ function importedLook(person) {
   const description = [person.appearance, person.description].filter(Boolean).join(" ");
   const options = { ...faceOptions, hair: hairs, outfit: outfits, skin: ["瓷白", "暖杏", "小麦", "深棕"] };
   for (const [key, names] of Object.entries(options)) {
-    const explicit = names.filter(name => description.includes(name));
+    const explicit = names.filter(name => name && description.includes(name));
     const value = look[key];
     if (explicit.length === 1) look[key] = names.indexOf(explicit[0]);
-    else if (names.includes(value)) look[key] = names.indexOf(value);
+    else if (value && names.includes(value)) look[key] = names.indexOf(value);
     else if (typeof value === "string" && /^\d+$/.test(value)) look[key] = Number(value);
   }
   return dressForGender(avatar(look), look.gender);

@@ -1,7 +1,7 @@
 import { editableText, localSections, localRecordLists } from "./import-text.mjs";
 import { modelSheets } from "./setting.mjs";
 import { applyTurn, context, requireThat } from "./engine.mjs";
-import { hairs, outfits, themes, faceOptions, expressions, wardrobeFor } from "../shared/catalog.mjs";
+import { hairs, outfits, themes, expressions, poses, portraitWardrobeFor } from "../shared/catalog.mjs";
 
 export function endpoint(base) {
   const url = new URL(base);
@@ -71,11 +71,9 @@ export async function chat(
 }
 const visualGuide =
   "look 含 gender(男或女)、color(#十六进制发色)、eyeColor(#十六进制瞳色，优先保留原文指定的颜色)、skin(0至3)。按性别选择对应全局素材 ID：" +
-  ["男","女"].map(g => g + " hair[" + wardrobeFor(g).hair.map(i=>i+"="+hairs[i]).join("，") +
-    "] outfit[" + wardrobeFor(g).outfit.map(i=>i+"="+outfits[i]).join("，") + "]").join("；") +
-  "。五官分别取以下索引：" +
-  Object.entries(faceOptions).map(([key, choices]) => key + "(" + choices.map((name, i) => i + "=" + name).join("，") + ")").join("，") +
-  "。look 里的 brow、eyes、nose、mouth 为四个独立字段。description 保留明确属于此人的发型、五官与服装原词，包括素材库之外的特征。";
+  ["男","女"].map(g => g + " hair[" + portraitWardrobeFor(g).hair.map(i=>i+"="+hairs[i]).join("，") +
+    "] outfit[" + portraitWardrobeFor(g).outfit.map(i=>i+"="+outfits[i]).join("，") + "]").join("；") +
+  "。description 保留明确属于此人的发型、五官与服装原词，包括素材库之外的特征。";
 // Accept a JSON object surrounded by a provider's code fence or explanatory text.
 function importObject(value) {
   if(typeof value==="string"){
@@ -226,25 +224,38 @@ export async function prepare(config, spec, model = chat) {
   );
 }
 const director =
-  "你是中文视觉小说导演。以玩家定稿的结构化字段为准，原文补充没有修改的细节。保持固定世界规则、角色能力和秘密条件。玩家的输入是意图，世界决定成败。人物姓名和立绘以 cast 定稿为准，物品渊源见 setting.initialItems，当前归属以 stock 为准。尊重物品归属，未经条件满足绝不泄露秘密。不要代玩家做重要选择。每轮推进一件事，通常写 2–4 句短对白或旁白。无需重复复述玩家输入，recap 用一句话。输出 {sceneTheme:从sceneOptions中选择与本轮实际地点最接近的素材组,scene:该组内场景索引（0 至该组场景数减 1，见 sceneOptions）,stage:[出场人物姓名],lines:[{speaker,text,expression}],choices:[2至3个可行的玩家行动],newCharacters:[{name,description,look}],newItems:[{name,qty,owner,use}],moves:[{name,from,to,qty}],discoveries:[{name,relationship,facts:[仅本轮公开且已获得的信息]}],notes:[需要记住的承诺线索或事件],recap:本轮摘要}。没有变化的 newCharacters、newItems、moves、discoveries、notes 可以省略。场上只列当前在场人物；旁白无需在场。已有物品只能用 moves 转移，owner/from/to 用 玩家、场景 或准确姓名。不能给玩家尚未取得的物品。discoveries 只填已见 NPC 的公开变化，name 必须精确匹配 cast 或 newCharacters.name；没有变化使用 []，地点或玩家自己的发现记入 notes。NPC再次相遇时复用已有身份。根据当句对白、潜台词和情境为发言者选择 expression（旁白可省略）：" + expressions.join("、") + "。表情独立于固定五官。" +
+  "你是中文视觉小说导演。以玩家定稿的结构化字段为准，原文补充没有修改的细节。保持固定世界规则、角色能力和秘密条件。玩家的输入是意图，世界决定成败。人物姓名和立绘以 cast 定稿为准，物品渊源见 setting.initialItems，当前归属以 stock 为准。尊重物品归属，未经条件满足绝不泄露秘密。不要代玩家做重要选择。每轮推进一件事，通常写 2–4 句短对白或旁白。无需重复复述玩家输入，recap 用一句话。输出 {sceneTheme:从sceneOptions中选择与本轮实际地点最接近的素材组,scene:该组内场景索引（0 至该组场景数减 1，见 sceneOptions）,stage:[出场人物姓名],lines:[{speaker,text,expression,pose,acting:[{name,expression,pose}]}],choices:[2至3个可行的玩家行动],newCharacters:[{name,description,look}],newItems:[{name,qty,owner,use}],moves:[{name,from,to,qty}],discoveries:[{name,relationship,facts:[仅本轮公开且已获得的信息]}],notes:[需要记住的承诺线索或事件],recap:本轮摘要}。没有变化的 newCharacters、newItems、moves、discoveries、notes 可以省略。场上只列当前在场人物；旁白无需在场。已有物品只能用 moves 转移，owner/from/to 用 玩家、场景 或准确姓名。不能给玩家尚未取得的物品。discoveries 只填已见 NPC 的公开变化，name 必须精确匹配 cast 或 newCharacters.name；没有变化使用 []，地点或玩家自己的发现记入 notes。NPC再次相遇时复用已有身份。根据当句对白、潜台词和情境为发言者选择 expression（旁白可省略）：" + expressions.join("、") + "。动作 pose 可选：" + poses.join("、") + "。只在场景需要时写动作。acting 是可选的同句舞台指示，name 必须是在场人物或出镜玩家，可在旁白中使用；每条只需填写变化的动作或表情。为听者安排符合情境的反应。选择站立可结束前一个动作。" +
   visualGuide;
-export async function advance(config, current, input, model = chat) {
+export class OocConfirmation extends Error {
+  constructor() {
+    super("您输入的内容可能 OOC，是否确认输入？");
+  }
+}
+
+export async function advance(config, current, input, model = chat, { oocConfirmed = false } = {}) {
   const turnConfig = { ...config, fastTurn: true };
   const ctx = context(current, input);
+  const playerDirection = oocConfirmed
+    ? "玩家明确确认了本轮的反常选择。让玩家角色说出或尝试这项行动，描写世界与其他角色的实际反应。可以偏离玩家角色平时的性格或预期行动，不能让玩家绕过固定规则、凭空拿到物品或揭示秘密。"
+    : "如果按原意描写这项行动会明显偏离已确立的玩家身份、性格或叙事预期，可以只返回 {\"ooc\":true} 请求确认。新颖但合理的行动、可预见的行动失败、NPC 拒绝或玩家试探世界机制通常不属于 OOC。";
   let repair = "",
     previous;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const proposal = await model(turnConfig, director+" 若有 playerPersona，它是玩家选择的名字与身份，称呼与互动可据此调整，仍须遵守本局规则。不得把玩家当作新 NPC。", {
+      const proposal = await model(turnConfig, director+" 若有 playerPersona，它是玩家选择的名字与身份，称呼与互动可据此调整，仍须遵守本局规则。不得把玩家当作新 NPC。"+playerDirection+" 涉及自伤等敏感情节时，以非图解、非指导性的方式叙述后果和人物反应。", {
         ...ctx,
         repair,
         previous,
       });
+      if (!oocConfirmed && proposal?.ooc === true) throw new OocConfirmation();
       previous = proposal;
       const next = applyTurn(current, proposal, input);
       const verdict = await model(
         turnConfig,
-        "你是独立剧情连续性审稿人。检查这一轮是否违反玩家确认的硬规则、道具归属、人物知识、受条件保护的秘密，以及对白与状态更新是否一致。行动失败可以合法。通过时仅输出 {\"ok\":true}，否则返回 ok=false 和简短的 reason。",
+        "你是独立剧情连续性审稿人。检查这一轮是否违反玩家确认的硬规则、道具归属、人物知识、受条件保护的秘密，以及对白与状态更新是否一致。行动失败可以合法。"+
+          (oocConfirmed ? "反常的玩家选择已经确认，重点检查提议是否尊重其行动意图和世界限制。" :
+            "如果唯一问题是玩家的原意明显偏离已确立的性格或叙事预期，或模型为维持人设而擅自改写了玩家反常的行动，返回 {\"ok\":false,\"ooc\":true}。")+
+          "通过时仅输出 {\"ok\":true}，否则返回 ok=false 和简短的 reason。",
         {
           setting: ctx.setting,
           playerPersona:ctx.playerPersona,
@@ -259,12 +270,14 @@ export async function advance(config, current, input, model = chat) {
           proposal,
         },
       );
+      if (!oocConfirmed && verdict.ok === false && verdict.ooc === true) throw new OocConfirmation();
       requireThat(
         verdict.ok === true,
         "剧情一致性检查未通过：" + String(verdict.reason || "缺少审核结论"),
       );
       return next;
     } catch (e) {
+      if (e instanceof OocConfirmation) throw e;
       if (/HTTP|超时|模型设置/.test(e.message)) throw e;
       repair = e.message;
       if (attempt === 1) throw Error("本轮未保存。" + repair);

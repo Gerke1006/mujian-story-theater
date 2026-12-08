@@ -76,7 +76,7 @@ html:has(.setting-editor), html:has(.stage-main) { overflow:hidden; scrollbar-gu
 .fitting-room { margin: 0; position: relative; min-height: 380px; overflow: hidden; isolation: isolate; border-radius: 3px;
   background: #b5bab6 url('/art/ui/atelier.webp') 50% center / cover; }
 .fitting-room > .portrait { position: absolute; inset: 3% 0 auto; width: 100%; height: 88%; object-fit: contain; }
-.fitting-room.face-view > .portrait { width: auto; height: 260%; max-width: none; inset: 0 auto auto 50%; transform: translate(-50%, -3.8%); }
+.fitting-room.face-view > .portrait { width: auto; height: 235%; max-width: none; inset: -6% auto auto 50%; transform: translateX(-50%); }
 .fitting-room figcaption { position: absolute; inset: auto 0 0; min-height: 45px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #253340ee; color: #f3f0e7; }
 .fitting-room figcaption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 18px/1.3 var(--story-font); }
 .camera-controls, .body-buttons, .color-picks { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -125,9 +125,6 @@ html:has(.setting-editor), html:has(.stage-main) { overflow:hidden; scrollbar-gu
 .part-sample.mouth img { max-width: 34px; height: 13px; }
 .modal .mood-select { margin: 2px 0; display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
 .mood-select select { width: auto; min-width: 110px; padding: 4px 9px; }
-.create-tools button::before { content:""; display:block; width:32px; height:25px; flex:none; background: url('/art/ui/chapter-props.webp') center / cover; border-radius:2px; }
-.create-tools button.ink::before { background-image:url('/art/ui/chapter-roles.webp'); }
-.create-tools button svg { display:none; }
 @media(max-width:640px) {
   .setting-page,.prompt-entry { padding:14px; }
   .wardrobe { grid-template-columns:1fr; }
@@ -151,13 +148,7 @@ html:has(.setting-editor), html:has(.stage-main) { overflow:hidden; scrollbar-gu
 .record-strip .role-tab button { border:0; background:transparent; }
 .record-strip .role-tab-close { padding:0 8px; color:var(--muted); font:18px/1 sans-serif; }
 .record-strip .role-tab-close:hover { color:var(--ink); background:var(--hover); }
-.persona-shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,245px)); gap:18px; }
-.persona-card { padding:0 0 14px; display:grid; gap:8px; text-align:left; align-content:start; overflow:hidden; }
-.persona-card strong,.persona-card small { padding:0 15px; overflow-wrap:anywhere; }
-.persona-card small,.persona-summary small { color:var(--muted); }
-.persona-card small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.persona-plate { width:100%; height:200px; overflow:hidden; background:var(--field) url('/art/ui/atelier.webp') center/cover; }
-.persona-plate .portrait { height:170%; }
+.persona-summary small { color:var(--muted); }
 .modal:has(.persona-editor),.modal:has(.wardrobe) { width:min(1080px,95vw); }
 .modal:has(.setting-editor) { width:100vw; }
 .persona-summary { display:flex; align-items:center; gap:14px; padding:10px; background:var(--field); border-radius:6px; }

@@ -7,8 +7,13 @@ function readTemplate(spec) {
   for (const role of spec.roles || []) role.look = avatar(role.look);
   return spec;
 }
+function readPersona(p) {
+  if (p) p.look = avatar(p.look);
+  return p;
+}
 function readStory(value) {
   const run = JSON.parse(value);
+  if (run.persona) readPersona(run.persona);
   if (run.player) run.player = avatar(run.player);
   for (const person of run.characters) person.look = avatar(person.look);
   readTemplate(run.spec);
@@ -21,6 +26,7 @@ export function openStore(directory) {
  CREATE TABLE IF NOT EXISTS config(id INTEGER PRIMARY KEY, value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS templates(id TEXT PRIMARY KEY,value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS personas(id TEXT PRIMARY KEY,value TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY,version INTEGER NOT NULL,value TEXT NOT NULL,updated INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS saves(id TEXT PRIMARY KEY,run TEXT NOT NULL REFERENCES runs(id),name TEXT NOT NULL,turn INTEGER NOT NULL,value TEXT NOT NULL,created INTEGER NOT NULL);
  `);
@@ -46,10 +52,16 @@ export function openStore(directory) {
     db,
     current,
     replace,
-    personas: () => db.prepare("SELECT value FROM personas ORDER BY rowid DESC").all().map(r=>JSON.parse(r.value)),
-    persona: (id) => JSON.parse(db.prepare("SELECT value FROM personas WHERE id=?").get(id)?.value ?? "null"),
+    personas: () => db.prepare("SELECT value FROM personas ORDER BY rowid DESC").all().map(r=>readPersona(JSON.parse(r.value))),
+    persona: (id) => readPersona(JSON.parse(db.prepare("SELECT value FROM personas WHERE id=?").get(id)?.value ?? "null")),
     putPersona: (p) => db.prepare("INSERT INTO personas VALUES(?,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value").run(p.id,JSON.stringify(p)),
     deletePersona: (id) => db.prepare("DELETE FROM personas WHERE id=?").run(id),
+    defaultPersona: () => db.prepare(
+      "SELECT personas.id FROM personas JOIN preferences ON preferences.value=personas.id WHERE key='default-persona'"
+    ).get()?.id ?? null,
+    setDefaultPersona: (id) => db.prepare(
+      "INSERT OR REPLACE INTO preferences VALUES('default-persona',?)"
+    ).run(id),
     config: () =>
       JSON.parse(
         db.prepare("SELECT value FROM config WHERE id=1").get()?.value ||
@@ -75,7 +87,7 @@ export function openStore(directory) {
     runs: () =>
       db
         .prepare(
-          "SELECT id,updated,json_extract(value,'$.title') AS title,json_extract(value,'$.theme') AS theme,json_extract(value,'$.turn') AS turn FROM runs ORDER BY updated DESC",
+          "SELECT id,updated,json_extract(value,'$.spec.id') AS templateId,json_extract(value,'$.spec.theme') AS templateTheme,json_extract(value,'$.title') AS title,json_extract(value,'$.theme') AS theme,json_extract(value,'$.turn') AS turn FROM runs ORDER BY updated DESC",
         )
         .all(),
     save: (r, name) =>

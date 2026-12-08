@@ -103,6 +103,13 @@ export const outfits = [
   "游侠装",
   "检修服",
   "防护服",
+  "", // 保留已下架值日生雨衣的编号，旧存档仍可读取。
+  "墨蓝短夹克",
+  "灰紫短外套",
+  "青灰运动夹克",
+  "灰莓牛角扣外套",
+  "橄榄邮差工装",
+  "墨蓝短工装",
 ];
 export const hairs = [
   "利落短发",
@@ -111,13 +118,47 @@ export const hairs = [
   "蓬松碎发",
   "双髻",
   "束发",
-  // 6 号发型已下架：该编号不在任何衣橱中，服务端 avatar() 会将其回退为默认发型。
-  "已下架",
+  "", "", // 已下架的高束发髻和侧编短辫。永久保留旧编号。
+  "掖耳短发",
+  "外翘水波发",
+  "中分短发",
+  "露额背梳",
+  "折角侧分",
+  "外翘短发",
+  "清爽背梳",
+  "层次碎发",
+  "齐颌短发",
+  "低束马尾",
 ];
 // IDs are permanent art references; the two wardrobes only share swatches for color and facial features.
-const maleWardrobe = { hair: [1, 3, 0], outfit: [1, 3, 4, 6, 9, 10] };
-const femaleWardrobe = { hair: [2, 4, 5], outfit: [0, 2, 5, 7, 8, 11] };
-export const wardrobeFor = gender => gender === "女" || gender === "女性" ? femaleWardrobe : maleWardrobe;
+export const portraitLibraryReady = true;
+const malePortrait = { hair: [12, 14, 15], outfit: [13, 15, 17], color: "#696d7f", eyeColor: "#818083" };
+const femalePortrait = { hair: [13, 16, 17], outfit: [14, 16, 18], color: "#80636e", eyeColor: "#878484" };
+// Retired IDs remain in snapshots. These visual aliases keep similar silhouettes distinct.
+const maleLegacyHair = { 0: 14, 1: 12, 3: 15, 10: 12, 11: 14 };
+const femaleLegacyHair = { 2: 16, 4: 17, 5: 17, 7: 16, 8: 16, 9: 13 };
+const isFemale = gender => gender === "女" || gender === "女性";
+export const portraitWardrobeFor = gender => isFemale(gender) ? femalePortrait : malePortrait;
+const maleWardrobe = { hair: [1, 3, 0, 10, 11, ...malePortrait.hair], outfit: [1, 3, 4, 6, 9, 10, ...malePortrait.outfit] };
+const femaleWardrobe = { hair: [2, 4, 5, 8, 9, ...femalePortrait.hair], outfit: [0, 2, 5, 7, 8, 11, ...femalePortrait.outfit] };
+export const wardrobeFor = gender => isFemale(gender) ? femaleWardrobe : maleWardrobe;
+export function portraitParts(look, gender = look.gender, keepDyes = true) {
+  const wardrobe = portraitWardrobeFor(gender);
+  const fallback = isFemale(gender) ? femaleLegacyHair : maleLegacyHair;
+  return {
+    ...look,
+    gender: isFemale(gender) ? "女" : "男",
+    hair: wardrobe.hair.includes(look.hair) ? look.hair
+      : (Number.isInteger(look.hair) ? fallback[look.hair] : undefined) ?? wardrobe.hair[0],
+    outfit: wardrobe.outfit.includes(look.outfit) ? look.outfit : wardrobe.outfit[0],
+    color: keepDyes ? look.color : wardrobe.color,
+    eyeColor: keepDyes ? look.eyeColor : wardrobe.eyeColor,
+  };
+}
+export function resolveHair(id, gender) {
+  if (id === 7 && wardrobeFor(gender) === femaleWardrobe) return 8;
+  return Number.isInteger(id) && hairs[id] ? id : defaultAvatar.hair;
+}
 export function dressForGender(look, gender) {
   const target = wardrobeFor(gender);
   const other = target === maleWardrobe ? femaleWardrobe : maleWardrobe;
@@ -131,7 +172,18 @@ export const faceOptions = {
   nose: ["小巧鼻", "挺直鼻", "短翘鼻"],
   mouth: ["自然唇", "上扬唇", "薄唇"],
 };
-export const expressions = /** @type {const} */ (["平静", "微笑", "担忧", "惊讶", "坚定"]);
+export const expressions = /** @type {const} */ ([
+  "平静", "微笑", "担忧", "惊讶", "坚定", "开心", "困惑", "害羞", "生气", "失落", "紧张", "闭眼笑",
+]);
+export const poses = /** @type {const} */ ([
+  "站立", "招手", "摊手", "指向", "抱臂", "叉腰", "后撤",
+  "按胸", "托腮", "掩口", "背手", "握拳", "合掌",
+]);
+// The order matches the pose sprites for every published outfit.
+export const poseFiles = [
+  "", "-wave", "-explain", "-point", "-folded", "-hips", "-step",
+  "-chest", "-think", "-cover", "-behind", "-fist", "-palms",
+];
 export const defaultAvatar = {
   gender: "男",
   hair: 1,
@@ -162,4 +214,21 @@ export const builtins = themes.map((t, i) => ({
     look: { ...defaultAvatar, gender: ["school", "fantasy"].includes(t.id) ? "女" : "男", outfit: t.outfit, hair: [1, 2, 3, 1, 5, 0][i], color: t.id === "fantasy" ? "#b9b7bd" : "#324352" } }],
   props: [{ name: t.item, qty: 1, holder: "玩家", use: t.use, properties: "", worldLink: "", roleIds: [] }],
 }));
-export const bg = (theme, scene = 0) => "/art/" + theme + "-" + scene + ".webp";
+const retiredScenes = new Map([
+  ["school:3", { name: "自行车棚", backdrop: 2 }],
+]);
+export function sceneName(theme, scene) {
+  return retiredScenes.get(theme + ":" + scene)?.name ??
+    themes.find(t => t.id === theme)?.scenes[scene] ?? "未知地点";
+}
+export function bg(theme, scene = 0) {
+  const collection = themes.find(t => t.id === theme) ?? themes[0];
+  const backdrop = retiredScenes.get(theme + ":" + scene)?.backdrop ?? (collection.scenes[scene] ? scene : 0);
+  return "/art/" + collection.id + "-" + backdrop + ".webp";
+}
+
+export function canStartTemplate(spec) {
+  return !spec.pendingImport && !spec.conflicts?.length &&
+    (!spec.draft || [spec.title, spec.world, spec.rules, spec.opening, spec.original, spec.supplement,
+      spec.characters, spec.items].some(value => value?.trim()) || !!(spec.roles?.length || spec.props?.length));
+}

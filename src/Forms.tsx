@@ -2,6 +2,8 @@ import { useState } from "react";
 import {
   defaultAvatar,
   bg,
+  portraitLibraryReady,
+  portraitParts,
 } from "../shared/catalog.mjs";
 import { api, type PlayerChoice, type Persona, type Config, type Spec } from "./types";
 import { HeadSample } from "./Portrait";
@@ -100,6 +102,7 @@ export function Settings({
 export function Setup({
   spec,
   personas,
+  defaultId,
   close,
   start,
   edit,
@@ -107,13 +110,14 @@ export function Setup({
 }: {
   spec: Spec;
   personas: Persona[];
+  defaultId?: string | null;
   close: () => void;
   start: (choice: PlayerChoice) => Promise<void>;
   edit: () => void;
   settings: () => void;
 }) {
-  const [a, A] = useState({ ...defaultAvatar }),
-    [selected, choose] = useState(""), [hidden, hide] = useState(false),
+  const [a, A] = useState(() => portraitParts(defaultAvatar,"男",false)),
+    [selected, choose] = useState(defaultId ?? ""), [hidden, hide] = useState(false),
     [busy, W] = useState(false),
     [err, E] = useState("");
   return (
@@ -123,7 +127,7 @@ export function Setup({
         style={{ backgroundImage: "url(" + bg(spec.theme, spec.initialScene) + ")" }}
       />
       <Tags items={spec.tags}/>
-      <p className="lead">{spec.opening}</p>
+      <p className="lead">{spec.opening || "开始后，导演会依据设定编排第一幕。"}</p>
       <button className="text-btn" onClick={edit}>
         <I n="pen" />
         {spec.builtin ? "编辑设定副本" : "编辑设定"}
@@ -131,10 +135,10 @@ export function Setup({
       <label>本局自设<select value={selected} onChange={e=>choose(e.target.value)}>
         <option value="">不使用自设 · 第一人称</option>
         {personas.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-        <option value="temporary">仅为本局捏脸</option></select></label>
-      {selected && <label className="check"><input type="checkbox" checked={hidden} onChange={e=>hide(e.target.checked)}/>隐藏自设立绘</label>}
+        {portraitLibraryReady && <option value="temporary">仅为本局捏脸</option>}</select></label>
+      {portraitLibraryReady && selected && <label className="check"><input type="checkbox" checked={hidden} onChange={e=>hide(e.target.checked)}/>隐藏自设立绘</label>}
       {selected && selected!=="temporary" && (()=>{const p=personas.find(p=>p.id===selected);return p && <div className="persona-summary">
-        <HeadSample look={p.look}/><div><strong>{p.name}</strong><p>{p.description || "使用此自设进入故事"}</p>
+        {portraitLibraryReady && <HeadSample look={p.look}/>}<div><strong>{p.name}</strong><p>{p.description || "使用此自设进入故事"}</p>
         {hidden && <small>舞台会隐藏你的立绘，导演仍会记得你的身份。</small>}</div></div>;})()}
       {selected==="temporary" && !hidden && <AvatarEditor look={a} change={A} />}
       {err && (
@@ -150,7 +154,7 @@ export function Setup({
           onClick={async () => {
             W(true);
             try {
-              await start(selected==="temporary" ? {player:a,hidePersona:hidden} : selected ? {personaId:selected,hidePersona:hidden} : {});
+              await start(selected==="temporary" ? {player:a,hidePersona:hidden} : {personaId:selected || null,hidePersona:hidden});
             } catch (e) {
               E((e as Error).message);
             } finally {

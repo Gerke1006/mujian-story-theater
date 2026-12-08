@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { defaultAvatar } from "../shared/catalog.mjs";
+import { defaultAvatar, portraitLibraryReady, portraitParts } from "../shared/catalog.mjs";
 import { AvatarEditor } from "./AvatarEditor";
 import { Portrait } from "./Portrait";
 import { I, Modal } from "./ui";
-import { api, type PropSpec, type RoleSpec, type Spec } from "./types";
+import { api, type Persona, type PropSpec, type RoleSpec, type Spec } from "./types";
 import { recordEdit, flushEdit } from "./autosave";
 import { TagEditor } from "./Tags";
 import "./editor.css";
@@ -30,18 +30,19 @@ function draftFrom(initial?: Spec): Draft {
 
 function RecordStrip({ names, active, choose, add, remove, label, thumb }: {
   names: string[]; active: number; choose: (index: number) => void;
-  add: () => void; remove?: (index:number) => void; label: string; thumb: (index: number) => ReactNode;
+  add: () => void; remove?: (index:number) => void; label: string; thumb?: (index: number) => ReactNode;
 }) {
   return <div className="record-strip">
     {names.map((name, i) => <span className={remove ? "role-tab" : undefined} key={i}><button aria-pressed={active === i} onClick={() => choose(i)}>
-      <span className="record-thumb" aria-hidden="true">{thumb(i)}</span>{name || "未命名" + label}
+      {thumb && <span className="record-thumb" aria-hidden="true">{thumb(i)}</span>}{name || "未命名" + label}
     </button>{remove && <button className="role-tab-close" aria-label={"删除"+(name || "未命名角色")} title="删除角色" onClick={()=>remove(i)}>×</button>}</span>)}
     <button className="record-add" onClick={add}><I n="plus" size={15}/>添加{label}</button>
   </div>;
 }
 
-export function Editor({ initial, mode, close, settings, ready }: {
-  initial?: Spec; mode: "import" | "edit"; close: (edited:boolean) => void; settings: () => void; ready:(spec:Spec)=>void;
+export function Editor({ initial, mode, close, settings, personas, personasChanged }: {
+  initial?: Spec; mode: "import" | "edit"; close: (edited:boolean) => void; settings: () => void;
+  personas: Persona[]; personasChanged: () => Promise<void>;
 }) {
   const [spec, setSpec] = useState(() => draftFrom(initial));
   const [importing, setImporting] = useState(mode === "import" || initial?.pendingImport === true);
@@ -96,10 +97,15 @@ export function Editor({ initial, mode, close, settings, ready }: {
   const updateProp = (patch: Partial<PropSpec>) => setSpec(s => ({
     ...s, props: s.props.map((p, i) => i === propIndex ? { ...p, ...patch } : p),
   }));
-  function addRole() {
+  function addRole(persona?: Persona) {
+    if (persona && spec.roles.some(role => role.name.trim() === persona.name)) {
+      setError("剧本里已有同名角色。");
+      return;
+    }
+    setError("");
     selectRole(spec.roles.length);
-    update({ roles: [...spec.roles, { id: crypto.randomUUID(), name: "", description: "",
-      present: false, look: { ...defaultAvatar } }] });
+    update({ roles: [...spec.roles, { id: crypto.randomUUID(), name: persona?.name ?? "", description: persona?.description ?? "",
+      present: false, look: persona ? structuredClone(persona.look) : portraitParts(defaultAvatar,"男",false) }] });
   }
   function removeRole(index:number) {
     const removed=spec.roles[index];
@@ -121,18 +127,13 @@ export function Editor({ initial, mode, close, settings, ready }: {
     try { await work(); } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
-  function parse(again=false,compose=false) {
+  function parse(again=false) {
     if(again && !window.confirm("重新解析成功后会替换当前的人物、物品与世界观设定。继续使用原文重新解析？"))return;
     return perform(async () => {
-      const next=await api<Spec & {importMode?:"local"|"model"}>(compose?"compose":"parse",compose?snapshot:{original:again?spec.original:original});
-      if((again || compose) && next.importMode==="local"){ setError("AI 暂时无法编排，已保留当前草稿。"+(next.conflicts[0] || ""));return; }
+      const next=await api<Spec & {importMode?:"local"|"model"}>("parse",{original:again?spec.original:original});
+      if(again && next.importMode==="local"){ setError("AI 暂时无法解析，已保留当前草稿。"+(next.conflicts[0] || ""));return; }
       const result={...draftFrom(next),id,pendingImport:false};
       setSpec(result); selectRole(0);selectProp(0);setImporting(false);setSection(null);
-      if(next.importMode==="model" && !next.conflicts.length) {
-        recordEdit(result);
-        const saved=await flushEdit(id);
-        if(saved && !saved.draft) ready(result);
-      }
     });
   }
   function structureLegacy() {
@@ -142,21 +143,25 @@ export function Editor({ initial, mode, close, settings, ready }: {
     });
   }
   const legacy = (section === "roles" && !!spec.characters) || (section === "props" && !!spec.items);
-  const canCompose=!!(spec.original.trim() || spec.world.trim() || spec.title.trim() || spec.rules.trim() || spec.secrets.trim() || spec.opening.trim() || spec.supplement?.trim() || spec.roles.length || spec.props.length || spec.tags?.length || spec.characters.trim() || spec.items.trim());
   const moduleTitle = sections.find(s => s.key === section)?.title;
   return <Modal wide title={importing ? "导入 Prompt" : moduleTitle || "剧本设定"} close={leave} atelier hideTitle={!importing && !section}
     back={section && !importing ? { label: "返回总览", action: overview } : undefined}>
     <div className="setting-editor">
       {importing ? <div className="prompt-entry">
-        <label>设定原文<textarea autoFocus disabled={busy} rows={10} value={original} maxLength={60000}
-          onPaste={e=>{
-            const box=e.currentTarget, pasted=e.clipboardData.getData("text/plain");
-            if(original.length-box.selectionEnd+box.selectionStart+pasted.length>60000){
-              e.preventDefault();setError("这次粘贴会超过六万字符，未截断或替换原文。请缩短内容再粘贴。");
-            }
-          }}
-          placeholder="一句灵感也可以。例如：在这座城，人们只能用信件道歉。" onChange={e => {setError("");setOriginal(e.target.value);}} /></label>
-        <p className="hint">导演会保留你写明的设定，补写标题、第一幕和情境行动，再带你选择本局自设。完整原文会随剧本保存。</p>
+        <div className="prompt-workspace">
+          <div className="prompt-sheet">
+            <label>设定原文<textarea autoFocus disabled={busy} rows={10} value={original} maxLength={60000}
+              onPaste={e=>{
+                const box=e.currentTarget, pasted=e.clipboardData.getData("text/plain");
+                if(original.length-box.selectionEnd+box.selectionStart+pasted.length>60000){
+                  e.preventDefault();setError("这次粘贴会超过六万字符，未截断或替换原文。请缩短内容再粘贴。");
+                }
+              }}
+              placeholder="一句灵感也可以。例如：在这座城，人们只能用信件道歉。" onChange={e => {setError("");setOriginal(e.target.value);}} /></label>
+            <p className="hint">导演会保留你写明的设定，补写标题、第一幕和情境行动。完整原文会随剧本保存。</p>
+          </div>
+          <div className="prompt-art" aria-hidden="true"><img src="/art/ui/cover-supplement.webp" alt="" /></div>
+        </div>
       </div> : !section ? <nav className="chapter-hub" aria-label="设定章节" ref={hub}>
           {sections.map(s => <button key={s.key} data-section={s.key} onClick={() => navigate(s.key)}>
             <img src={"/art/ui/cover-"+s.key+".webp"} alt="" draggable={false}/><span>{s.title}</span>
@@ -170,13 +175,27 @@ export function Editor({ initial, mode, close, settings, ready }: {
             <label>公开开场<textarea rows={2} value={spec.opening} onChange={e => update({ opening: e.target.value,openingChoices:[] })} placeholder="可留空，交给导演编排第一幕。" /></label>
           </>}
           {section === "roles" && <>
-            <RecordStrip names={spec.roles.map(r => r.name)} active={roleIndex} choose={selectRole} add={addRole} remove={removeRole} label="角色"
-              thumb={i => <Portrait look={spec.roles[i].look} />} />
+            <div className="role-controls">
+              <RecordStrip names={spec.roles.map(r => r.name)} active={roleIndex} choose={selectRole} add={() => addRole()} remove={removeRole} label="角色"
+                thumb={portraitLibraryReady ? i => <Portrait look={spec.roles[i].look} /> : undefined} />
+              {personas.length > 0 && <select aria-label="从人设库添加" value="" onChange={event => {
+                const persona = personas.find(entry => entry.id === event.target.value);
+                if (persona) addRole(persona);
+              }}>
+                <option value="" disabled>从人设库添加</option>
+                {personas.map(persona => <option key={persona.id} value={persona.id}>{persona.name}</option>)}
+              </select>}
+            </div>
             {role ? <div className="role-sheet">
               <div className="record-heading"><label>角色姓名<input maxLength={80} value={role.name} onChange={e => updateRole({ name: e.target.value })}/></label></div>
               <AvatarEditor key={role.id} name={role.name} look={role.look} change={look => updateRole({ look })} />
               <label>人物设定<textarea rows={2} value={role.description} onChange={e => updateRole({ description: e.target.value })} placeholder="身份、性格、公开外貌，以及与其他角色的关系。" /></label>
-            </div> : <p className="sheet-empty"><I n="people" size={32}/>添加第一位角色后，就可以为其选择立绘和五官。</p>}
+              {!personas.some(persona => persona.name === role.name.trim()) && <button className="text-btn" disabled={busy || !role.name.trim()}
+                onClick={() => perform(async () => {
+                  await api("personas", { name: role.name, description: role.description, look: role.look });
+                  await personasChanged();
+                })}><I n="people" size={16}/>存入人设库</button>}
+            </div> : <p className="sheet-empty"><I n="people" size={32}/>添加角色，填写身份、外貌和关系。</p>}
           </>}
           {section === "props" && <>
             <RecordStrip names={spec.props.map(p => p.name)} active={propIndex} choose={selectProp} add={addProp} label="物品" thumb={() => <I n="bag" size={16}/>} />
@@ -212,13 +231,13 @@ export function Editor({ initial, mode, close, settings, ready }: {
           </>}
           {spec.original && <details><summary>对照 Prompt 原文</summary><pre>{spec.original}</pre><button disabled={busy} onClick={()=>parse(true)}>{busy?"正在解析…":"用原文重新解析"}</button></details>}
       </div>}
-      {(section || importing || canCompose || spec.conflicts.length>0 || writeError || error) && <div className="editor-footer">
+      {(section || importing || spec.conflicts.length>0 || writeError || error) && <div className="editor-footer">
         {error && <p role="alert" className="notice">{error}</p>}
         {writeError && <p className="notice" role="alert">{writeError} <button onClick={sync}>重试</button></p>}
         <div><span className="draft-status" role="status">{writeError || (!section && !importing) ? "" : status}</span>
           {!!spec.conflicts.length && !importing && section !== "supplement" && <button className="text-btn" onClick={() => navigate("supplement")}>核对设定（{spec.conflicts.length}）</button>}
           {(importing || legacy || error || spec.conflicts.length>0) && <button className="text-btn" disabled={busy} onClick={settings}><I n="settings"/>模型设置</button>}
-          {(importing || canCompose) && <button className="primary" disabled={busy || (importing && !original.trim())} onClick={()=>parse(false,!importing)}><I n="spark"/>{busy ? "导演编排中…" : "AI 编排并开局"}</button>}
+          {importing && <button className="primary" disabled={busy || !original.trim()} onClick={()=>parse()}><I n="spark"/>{busy ? "正在解析…" : "解析设定"}</button>}
         </div>
       </div>}
     </div>
