@@ -370,6 +370,16 @@ test("旧画风素材已移除：发型 7、服装 12、校园场景 3 不可用
   assert.equal(openingBackdrop({ theme: "school", opening: "去放学路口找人。", world: "", title: "" }).scene, 2);
 });
 
+test("古风江湖第 4 场景江边茶棚可用，越界场景被拒绝", () => {
+  const river = builtinStart(builtins[3], null);
+  const outside = id => themes.find(t => t.id === id).scenes.length;
+  const stall = applyTurn(river, { ...proposal(1), stage: ["沈汀"], lines: [{ speaker: "沈汀", text: "茶棚的灯还亮着，等船的人还没走。", expression: "平静" }], scene: 3 }, "去江边茶棚");
+  assert.equal(stall.scene, 3);
+  assert.equal(stall.theme, "river");
+  assert.throws(() => applyTurn(river, { ...proposal(1), scene: outside("river") }, "继续"), /场景编号无效/);
+  assert.equal(openingBackdrop({ theme: "river", opening: "去江边茶棚等人。", world: "", title: "" }).scene, 3);
+});
+
 test("自动保存保留半成品、同一份设定连续修改及待解析 Prompt，已开局的故事不受影响",async t=>{
   const dir=mkdtempSync(join(tmpdir(),"gezhi-autosave-"));
   const app=makeApp(dir,async()=>{ throw Error("草稿写入不需要模型"); });

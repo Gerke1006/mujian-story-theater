@@ -16,3 +16,11 @@ Muse 的[原始素材提交](https://github.com/Gerke1006/mujian-story-theater/c
 
 - 2026-12-08 用户决定换新画风，12-06～12-08 三批旧画风素材全部移除，只留新画风。删除 `public/art/head-7.webp`（侧编短辫）、`public/art/outfit-12.webp`（值日生雨衣）、`public/art/school-3.webp`（自行车棚），并删除远端分支 `daily-art-2026-12-06`、`daily-art-2026-12-07`（发型 8、服装 13、场景 city-3）、`daily-art-2026-12-08`（发型 9、服装 14、场景 rail-3）。`shared/catalog.mjs` 女衣橱发型去 7、服装去 12，校园场景去「自行车棚」；`src/Portrait.tsx` 去发型 7 定标与服装 12 露腿带；`src/anchors.json` 去服装 12 锚点；`server/setting.mjs` 去车棚地点词；回归测试改为断言 7/12/场景 3 不可用。发型 6「已下架」占位与 `avatar()` 回退保留。`docs/daily-art-agent.md` 已换为新画风指令（多层染色与 13 动作服装体系），并清理了行尾空白。
 - 通过的检查：`npm test` 22/22 通过；`npm run build` 通过；`git diff --check` 通过。
+
+## 2026-12-08 · 新画风首批：古风江湖·江边茶棚
+
+- **场景 river-3「江边茶棚」（古风江湖）**：`public/art/river-3.webp`，1024×508。黄昏江边的木头茶棚，冒着热气的茶壶与亮着的纸灯笼，参照 `public/art/river-2.webp`。`shared/catalog.mjs` 古风江湖场景追加「江边茶棚」；`server/setting.mjs` 地点词追加「茶棚」「江边茶棚」「喝茶的地方」「茶摊」。
+- **工具与提示词**：Muse 图像生成（图生图，参照同题材成品），按[每日素材维护指令](daily-art-agent.md) 的场景表，设计为「古风江湖：江边茶棚、黄昏、亮着的纸灯笼和冒热气的茶壶」。生成图 2304×1008，经裁剪定尺寸为 1024×508 后入库。
+- **通过的检查**：`npm test` 23/23 通过（含新增回归测试：古风江湖场景 3 可进、场景 4 越界拒绝、开场「去江边茶棚等人」匹配 river-3；素材清单测试确认 river-3 文件存在）；`npm run build` 通过；`git diff --check` 通过；合成预览（Portrait 合成逻辑复刻）验证：双人同台于江边茶棚，背景可加载、人物与台词区清晰；模拟推进一轮到江边茶棚，新地点编号正确。
+- **说明**：本期按新画风指令只补场景。立绘重制系统（portraitLibraryReady、head-12/13、poseFiles）尚未落地，发型与服装暂不新增。
+- **分支**：本地分支 `daily-art-2026-12-08`，已推送。合成预览见 `~/workspace/mujian-art-staging/previews/stage_river3_two.png`。

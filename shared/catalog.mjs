@@ -48,7 +48,7 @@ export const themes = [
     id: "river",
     genre: "古风江湖",
     title: "渡口三封书",
-    scenes: ["客栈", "山门", "渡口"],
+    scenes: ["客栈", "山门", "渡口", "江边茶棚"],
     opening: "你受托送一封家书，到渡口时有三个人来认领。",
     npc: "沈汀",
     role: "渡口船夫",
