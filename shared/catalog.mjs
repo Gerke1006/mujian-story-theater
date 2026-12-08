@@ -134,8 +134,8 @@ export const hairs = [
 ];
 // IDs are permanent art references; the two wardrobes only share swatches for color and facial features.
 export const portraitLibraryReady = true;
-const malePortrait = { hair: [12, 14, 15, 18], outfit: [13, 15, 17, 19], color: "#696d7f", eyeColor: "#818083" };
-const femalePortrait = { hair: [13, 16, 17], outfit: [14, 16, 18], color: "#80636e", eyeColor: "#878484" };
+const malePortrait = { model: "male", hair: [12, 14, 15, 18], outfit: [13, 15, 17, 19], color: "#696d7f", eyeColor: "#818083" };
+const femalePortrait = { model: "female", hair: [13, 16, 17], outfit: [14, 16, 18], color: "#80636e", eyeColor: "#878484" };
 // Retired IDs remain in snapshots. These visual aliases keep similar silhouettes distinct.
 const maleLegacyHair = { 0: 14, 1: 12, 3: 15, 10: 12, 11: 14 };
 const femaleLegacyHair = { 2: 16, 4: 17, 5: 17, 7: 16, 8: 16, 9: 13 };

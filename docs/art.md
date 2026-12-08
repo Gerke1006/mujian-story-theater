@@ -36,9 +36,9 @@ Wide landscape 3:2 image, overhead orthographic perfectly frontal hand-painted g
 
 ## 角色
 
-重制版内置男款四种发型与四套服装，女款三种发型与三套服装。上架服装要配齐 `shared/catalog.mjs` 中的十三个姿态。动作使用独立的 `outfit-<编号>-<姿态>.webp`，每张都在 `src/anchors.json` 记录位置和头部偏移。托腮、掩口可同时记录头部角度及覆盖头部的服装区域。服装及头部使用同尺寸的 `-dyes.webp`，红、绿、蓝通道分别标记发色、瞳色和肤色。在预览中检查领口、鞋底、手部肤色和画面裁切。
+男款四种发型共用一张底脸，女款三种发型共用另一张底脸。前发和后发分别保存，在同一个头部坐标空间内合成。服装要配齐 `shared/catalog.mjs` 中的十三个姿态。每个动作独立存为 `outfit-<编号>-<姿态>.webp`，并在 `src/anchors.json` 记录位置和头部偏移。托腮、掩口可记录头部角度及前置手的范围。服装肤区和底脸的肤色、瞳色各有蒙版，头发整层着色。[男女底模与制作标准](portrait-standard.md)
 
-表情使用头部对应的眉眼和嘴部底色、`face/eyes-<头部编号>-<表情编号>.webp` 以及 `face/expression-*.webp`。说话时用 `face/voice-*.webp` 的四张发音口型。衣橱发布清单与动作后缀见 `shared/catalog.mjs`。[给 Muse 的接入与验收说明](daily-art-agent.md)
+表情复用 `public/art/rig/` 下的男女眉眼和嘴部底色，再合成 `face/expression-*.webp` 的口部图。说话时用 `face/voice-*.webp` 的四张发音口型。前发盖在表情和口型上。衣橱发布清单与动作后缀见 `shared/catalog.mjs`。[给 Muse 的接入与验收说明](daily-art-agent.md)
 
 ### 初版的五官生成提示词
 

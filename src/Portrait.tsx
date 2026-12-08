@@ -31,7 +31,6 @@ function surface(width: number, height: number) {
 
 const skinTones = [[12, 13, 15], [0, 0, 0], [-31, -36, -38], [-77, -81, -80]];
 const masks = new WeakMap<HTMLImageElement, Uint8ClampedArray>();
-const faceMasks = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
 const dyedImages = new Map<string, HTMLCanvasElement>();
 const zero = [0, 0, 0];
 const colorDelta = (target: string, native: string) =>
@@ -39,7 +38,7 @@ const colorDelta = (target: string, native: string) =>
 
 function dye(
   art: HTMLImageElement,
-  mask: HTMLImageElement,
+  mask: HTMLImageElement | null,
   adjustments: number[][],
   key: string,
 ) {
@@ -48,8 +47,8 @@ function dye(
   if (cached) return cached;
   const canvas = surface(art.naturalWidth, art.naturalHeight);
   const ctx = canvas.getContext("2d")!;
-  let zones = masks.get(mask);
-  if (!zones) {
+  let zones = mask ? masks.get(mask) : undefined;
+  if (mask && !zones) {
     ctx.drawImage(mask, 0, 0);
     zones = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     masks.set(mask, zones);
@@ -62,8 +61,11 @@ function dye(
   // The mask records coverage for hair, irises and skin in its RGB channels.
   for (let i = 0; i < pixels.data.length; i += 4) {
     if (!pixels.data[i + 3]) continue;
-    for (let c = 0; c < 3; c++)
-      pixels.data[i + c] += (zones[i] * hair[c] + zones[i + 1] * iris[c] + zones[i + 2] * skin[c]) / 255;
+    for (let c = 0; c < 3; c++) {
+      pixels.data[i + c] += zones
+        ? (zones[i] * hair[c] + zones[i + 1] * iris[c] + zones[i + 2] * skin[c]) / 255
+        : hair[c];
+    }
   }
   ctx.putImageData(pixels, 0, 0);
   if (dyedImages.size >= 48) dyedImages.delete(dyedImages.keys().next().value!);
@@ -72,7 +74,7 @@ function dye(
 }
 
 type Point = number[];
-type HeadPlacement = { position: Point; mouth: Point; neck: Point };
+type HeadPlacement = { mouth: Point; neck: Point; neckLayerY: number };
 type PosePlacement = { position: Point; headOffset: Point; headAngle?: number; foreground?: number[] };
 type OutfitPicture = {
   body: HTMLCanvasElement | HTMLImageElement;
@@ -83,7 +85,7 @@ type OutfitPicture = {
   foreground?: { hand: HTMLCanvasElement; x: number; y: number };
   pose: Pose;
 };
-const headPlacement: Record<number, HeadPlacement> = anchors.heads;
+const headModels: Record<string, HeadPlacement> = anchors.models;
 const outfitPlacement: Record<number, Point> = anchors.outfits;
 const posePlacement: Record<number, Record<string, PosePlacement>> = anchors.poses;
 const widthScales: Partial<Record<number, number>> = anchors.outfitWidthScales;
@@ -108,38 +110,20 @@ function drawMouth(ctx: CanvasRenderingContext2D, mouth: HTMLImageElement, [x,y]
   ctx.drawImage(mouth, x - width / 2, y - height / 2, width, height);
 }
 
-function uncoveredFace(head: HTMLImageElement, dyeMask: HTMLImageElement) {
-  const known = faceMasks.get(head);
-  if (known) return known;
-  const canvas = surface(head.naturalWidth, head.naturalHeight);
-  const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(dyeMask, 0, 0);
-  const zones = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(head, 0, 0);
-  const mask = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  for (let i = 0; i < zones.length; i += 4) {
-    mask.data[i + 3] *= 1 - zones[i] / 255;
-  }
-  ctx.putImageData(mask, 0, 0);
-  faceMasks.set(head, canvas);
-  return canvas;
-}
-
 async function facePictures(look: Avatar, expression: Expression, animating = false) {
-  const id = "head-" + look.hair;
   const native = portraitWardrobeFor(look.gender);
+  const id = "rig/" + native.model;
   const skin = skinTones[look.skin] ?? skinTones[1];
   const emotion = Math.max(0, expressions.indexOf(expression));
-  const eyesPath = "face/eyes-" + look.hair + "-" + emotion;
+  const eyesPath = id + "-eyes-" + emotion;
   const [art, mask, lips, expressionParts] = await Promise.all([
-    image(id), image(id + "-dyes"),
+    image(id + "-face"), image(id + "-face-dyes"),
     animating || emotion ? image(id + "-lips").catch(() => null) : null,
     emotion ? Promise.all([image(id + "-features"), image(eyesPath), image(eyesPath + "-dyes"),
       image("face/expression-" + emotion)]).catch(() => null) : null,
   ]);
-  const head = dye(art, mask, [colorDelta(look.color, native.color), colorDelta(look.eyeColor, native.eyeColor), skin],
-    id + "/" + look.color + "/" + look.eyeColor + "/" + look.skin);
+  const head = dye(art, mask, [zero, colorDelta(look.eyeColor, native.eyeColor), skin],
+    id + "/" + look.eyeColor + "/" + look.skin);
   if (!lips) return { rest: head, open: head };
 
   const lipCover = skinCover(lips, skin);
@@ -148,7 +132,7 @@ async function facePictures(look: Avatar, expression: Expression, animating = fa
   function composite() {
     ctx.save();
     ctx.globalCompositeOperation = "destination-in";
-    ctx.drawImage(uncoveredFace(art, mask), 0, 0);
+    ctx.drawImage(art, 0, 0);
     ctx.restore();
     const frame = surface(layers.width, layers.height);
     const frameContext = frame.getContext("2d")!;
@@ -170,19 +154,27 @@ async function facePictures(look: Avatar, expression: Expression, animating = fa
   const open = composite();
   if (!expressionParts) return { rest: head, open };
   placeFeatures();
-  drawMouth(ctx, expressionParts[3], headPlacement[look.hair].mouth, emotion === 3 ? 19 : 26);
+  drawMouth(ctx, expressionParts[3], headModels[native.model].mouth, emotion === 3 ? 19 : 26);
   const rest = composite();
   return { rest, open };
 }
 
-async function portraitFace(look: Avatar, expression: Expression, animating = false) {
-  try {
-    return { hair: look.hair, ...await facePictures(look, expression, animating) };
-  } catch (error) {
-    const hair = portraitWardrobeFor(look.gender).hair[0];
-    if (hair === look.hair) throw error;
-    return { hair, ...await facePictures({ ...look, hair }, expression, animating) };
-  }
+function hairPictures(look: Avatar) {
+  const model = portraitWardrobeFor(look.gender);
+  const load = async (id: number) => {
+    const path = "rig/hair-" + id;
+    const [back, front] = await Promise.all([image(path + "-back"), image(path + "-front")]);
+    const color = colorDelta(look.color, model.color);
+    return {
+      back: dye(back, null, [color, zero, zero], path + "-back/" + look.color),
+      front: dye(front, null, [color, zero, zero], path + "-front/" + look.color),
+    };
+  };
+  return load(look.hair).catch(error => {
+    const fallback = model.hair[0];
+    if (look.hair === fallback) throw error;
+    return load(fallback);
+  });
 }
 
 async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
@@ -219,7 +211,7 @@ async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
     position: layout?.position ?? outfitPlacement[look.outfit],
     widthScale: outfitWidthScale(look.outfit),
     headOffset: layout?.headOffset ?? [0, 0],
-    headAngle: (layout?.headAngle ?? 0) * Math.PI / 180,
+    headAngle: layout?.headAngle ?? 0,
     foreground,
     pose: layout ? pose : "站立",
   };
@@ -229,14 +221,20 @@ export function HeadSample({ look: saved }: { look: Avatar }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let active = true;
-    portraitFace(portraitParts(saved), "平静").then(({ rest: head }) => {
+    const look = portraitParts(saved);
+    Promise.all([facePictures(look, "平静"), hairPictures(look)]).then(([{ rest: head }, hair]) => {
       if (!active || !ref.current) return;
       const ctx = ref.current.getContext("2d")!;
-      const scale = 228 / Math.max(head.width, head.height);
-      const w = head.width * scale;
-      const h = head.height * scale;
+      const [width, height] = anchors.headCanvas;
+      const scale = 244 / width;
+      const w = width * scale;
+      const h = height * scale;
+      const x = (256 - w) / 2;
+      const y = 128 - headModels[portraitWardrobeFor(look.gender).model].neck[1] * scale * .62;
       ctx.clearRect(0, 0, 256, 256);
-      ctx.drawImage(head, (256 - w) / 2, (256 - h) / 2, w, h);
+      ctx.drawImage(hair.back, x, y, w, h);
+      ctx.drawImage(head, x, y, w, h);
+      ctx.drawImage(hair.front, x, y, w, h);
     }).catch(() => {
       if (active) ref.current?.getContext("2d")?.clearRect(0, 0, 256, 256);
     });
@@ -265,21 +263,22 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
     const frames = text && speechKey !== lastSpeech.current && !reducedMotion.matches ? speechFrames(text) : [];
     const animate = frames.some(frame => frame.shape);
     Promise.all([
-      portraitFace(look, expression, animate),
+      facePictures(look, expression, animate),
+      hairPictures(look),
       outfitPicture(look, pose),
       animate ? Promise.all(mouthShapes.map(shape => image("face/voice-" + shape))).catch(() => []) : [],
-    ]).then(([face, layer, mouths]) => {
+    ]).then(([face, hair, layer, mouths]) => {
       const canvas = ref.current;
       if (!active || !canvas) return;
       const output = canvas.getContext("2d")!;
-      const { position: [left, top], mouth: [mx, my], neck: [nx, ny] } = headPlacement[face.hair];
+      const { mouth: [mx, my], neck: [nx, ny], neckLayerY } = headModels[portraitWardrobeFor(look.gender).model];
       const [dx, dy] = layer.headOffset;
-      const hx = left + dx;
-      const hy = top + dy;
       const [bx, by] = layer.position;
       const placement = new DOMMatrix([1.44, 0, 0, 1.44, 176, 25]);
-      const collarX = hx + nx;
+      const collarX = nx + dx;
+      const headPlacement = placement.translate(collarX, ny + dy).rotate(layer.headAngle);
       const bodyPlacement = placement.translate(collarX, 0).scale(layer.widthScale, 1).translate(-collarX, 0);
+      const [headWidth, headHeight] = anchors.headCanvas;
       const previous = canvas.dataset.pose && canvas.dataset.pose !== layer.pose && !reducedMotion.matches
         ? surface(canvas.width, canvas.height) : null;
       previous?.getContext("2d")?.drawImage(canvas, 0, 0);
@@ -292,16 +291,18 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
         const ctx = fade && transition ? transition.getContext("2d")! : output;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas!.width, canvas!.height);
+        const portrait = shape ? face.open : face.rest;
+        ctx.setTransform(headPlacement);
+        ctx.drawImage(hair.back, -nx, -ny);
+        ctx.drawImage(portrait, 0, neckLayerY, headWidth, headHeight - neckLayerY,
+          -nx, neckLayerY - ny, headWidth, headHeight - neckLayerY);
         ctx.setTransform(bodyPlacement);
         ctx.drawImage(layer.body, bx, by);
-        ctx.setTransform(placement);
-        ctx.save();
-        ctx.translate(hx + nx, hy + ny);
-        ctx.rotate(layer.headAngle);
-        ctx.drawImage(shape ? face.open : face.rest, -nx, -ny);
+        ctx.setTransform(headPlacement);
+        ctx.drawImage(portrait, 0, 0, headWidth, neckLayerY, -nx, -ny, headWidth, neckLayerY);
         if (shape) drawMouth(ctx, mouths[mouthShapes.indexOf(shape)], [mx - nx, my - ny],
           shape === "round" ? 11 : shape === "wide" ? 24 : 20);
-        ctx.restore();
+        ctx.drawImage(hair.front, -nx, -ny);
         if (layer.foreground) {
           const { hand, x, y } = layer.foreground;
           ctx.setTransform(bodyPlacement);
