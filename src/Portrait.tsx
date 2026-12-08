@@ -87,6 +87,7 @@ type OutfitPicture = {
 };
 const headModels: Record<string, HeadPlacement> = anchors.models;
 const outfitPlacement: Record<number, Point> = anchors.outfits;
+const standingHeadOffsets: Partial<Record<number, Point>> = anchors.standingHeadOffsets;
 const posePlacement: Record<number, Record<string, PosePlacement>> = anchors.poses;
 const widthScales: Partial<Record<number, number>> = anchors.outfitWidthScales;
 export const outfitWidthScale = (id: number) => widthScales[id] ?? 1;
@@ -146,7 +147,7 @@ async function facePictures(look: Avatar, expression: Expression, animating = fa
     if (expressionParts) {
       const [cover, eyes, eyesMask] = expressionParts;
       ctx.drawImage(skinCover(cover, skin), 0, 0);
-      ctx.drawImage(dye(eyes, eyesMask, [zero, colorDelta(look.eyeColor, "#75737d"), zero],
+      ctx.drawImage(dye(eyes, eyesMask, [zero, colorDelta(look.eyeColor, native.eyeColor), zero],
         eyesPath + "/" + look.eyeColor), 0, 0);
     }
   }
@@ -210,7 +211,7 @@ async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
     body,
     position: layout?.position ?? outfitPlacement[look.outfit],
     widthScale: outfitWidthScale(look.outfit),
-    headOffset: layout?.headOffset ?? [0, 0],
+    headOffset: layout?.headOffset ?? standingHeadOffsets[look.outfit] ?? [0, 0],
     headAngle: layout?.headAngle ?? 0,
     foreground,
     pose: layout ? pose : "站立",
