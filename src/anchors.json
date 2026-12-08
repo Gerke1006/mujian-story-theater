@@ -123,6 +123,10 @@
     "18": [
       72,
       284
+    ],
+    "19": [
+      85,
+      279
     ]
   },
   "poses": {
@@ -927,6 +931,142 @@
         "position": [
           95,
           284
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      }
+    },
+    "19": {
+      "wave": {
+        "position": [
+          47,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "explain": {
+        "position": [
+          12,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "point": {
+        "position": [
+          83,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "folded": {
+        "position": [
+          109,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "hips": {
+        "position": [
+          63,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "step": {
+        "position": [
+          26,
+          279
+        ],
+        "headOffset": [
+          -10,
+          6
+        ]
+      },
+      "chest": {
+        "position": [
+          95,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "think": {
+        "position": [
+          57,
+          279
+        ],
+        "headOffset": [
+          3,
+          8
+        ],
+        "headAngle": 5,
+        "foreground": [
+          112,
+          0,
+          59,
+          70
+        ]
+      },
+      "cover": {
+        "position": [
+          100,
+          279
+        ],
+        "headOffset": [
+          1,
+          14
+        ],
+        "headAngle": 9,
+        "foreground": [
+          75,
+          6,
+          49,
+          95
+        ]
+      },
+      "behind": {
+        "position": [
+          61,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "fist": {
+        "position": [
+          60,
+          279
+        ],
+        "headOffset": [
+          0,
+          0
+        ]
+      },
+      "palms": {
+        "position": [
+          100,
+          279
         ],
         "headOffset": [
           0,

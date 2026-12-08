@@ -404,11 +404,13 @@ test("古风江湖第 4 场景江边茶棚可用，越界场景被拒绝", () =>
   assert.equal(openingBackdrop({ theme: "river", opening: "去江边茶棚等人。", world: "", title: "" }).scene, 3);
 });
 
-test("新发型 18 狼尾短发可用于男款立绘", () => {
-  const look = portraitParts({ ...defaultAvatar, gender: "男", hair: 18, outfit: 13 });
-  assert.equal(look.hair, 18);
-  assert.equal(look.outfit, 13);
-  assert.equal(avatar({ ...defaultAvatar, gender: "男", hair: 18 }).hair, 18);
+test("Muse 的狼尾短发和卡其长风衣可从 Prompt 导入并用于男款立绘", () => {
+  const { roles } = modelSheets([
+    { name: "秋砚", description: "狼尾短发，穿卡其长风衣", look: { gender: "男" } },
+  ], []);
+  const look = avatar(roles[0].look);
+  assert.deepEqual([look.hair, look.outfit], [18, 19]);
+  assert.deepEqual(portraitParts(look), look);
 });
 
 test("读回退役素材的存档时保留地点、服装编号和配色，并有可用画面", t => {
