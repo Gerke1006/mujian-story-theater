@@ -22,11 +22,29 @@
 
 ## 服装与动作
 
-> 以所给同款底模的全身站姿与无头服装图为参照，画一套「[款式、材质、识别细节]」。保留底模的侧平视方向、颈根、肩宽、腰线、膝盖、手掌和鞋底落点。站姿双手自然下垂，领口留出短颈的位置。后续各格复用该站姿的剪裁、领型、色板和鞋，仅改变关节姿态。画面低饱和、平涂、无勾线，透明背景。
+男女底模各有十三张 **544 × 960** 的透明全身模板。单个动作使用同体型、同动作的图做参照。每张图含头、手、双脚，模板图左上角对应 `src/anchors.json` 中 `poseReference.origin` 的 `(-32, 0)`。`poseTemplates` 保存每格的颈根、头部角度、手部、双脚和支撑脚底坐标。[男款动作总览](reference/poses/male-guide.jpg) · [女款动作总览](reference/poses/female-guide.jpg)
 
-服装用同一个头与基准并排对图。允许衣料改变外轮廓，同一角色的身形、服装结构和关节高度贯穿所有动作。先验收站姿，再按 `poses` 和 `poseFiles` 输出全部十三个动作。抬手动作以实际领口和支撑脚确定坐标。托腮和掩口用 `foreground` 标出盖在脸前的手部范围。蓝通道染色蒙版只标记露出的皮肤。
+| 动作 | 男款 | 女款 |
+| --- | --- | --- |
+| 站立 | [模板](reference/poses/male/standing.png) | [模板](reference/poses/female/standing.png) |
+| 招手 | [模板](reference/poses/male/wave.png) | [模板](reference/poses/female/wave.png) |
+| 摊手 | [模板](reference/poses/male/explain.png) | [模板](reference/poses/female/explain.png) |
+| 指向 | [模板](reference/poses/male/point.png) | [模板](reference/poses/female/point.png) |
+| 抱臂 | [模板](reference/poses/male/folded.png) | [模板](reference/poses/female/folded.png) |
+| 叉腰 | [模板](reference/poses/male/hips.png) | [模板](reference/poses/female/hips.png) |
+| 后撤 | [模板](reference/poses/male/step.png) | [模板](reference/poses/female/step.png) |
+| 按胸 | [模板](reference/poses/male/chest.png) | [模板](reference/poses/female/chest.png) |
+| 托腮 | [模板](reference/poses/male/think.png) | [模板](reference/poses/female/think.png) |
+| 掩口 | [模板](reference/poses/male/cover.png) | [模板](reference/poses/female/cover.png) |
+| 背手 | [模板](reference/poses/male/behind.png) | [模板](reference/poses/female/behind.png) |
+| 握拳 | [模板](reference/poses/male/fist.png) | [模板](reference/poses/female/fist.png) |
+| 合掌 | [模板](reference/poses/male/palms.png) | [模板](reference/poses/female/palms.png) |
 
-用 `standingHeadOffsets` 或对应动作的 `headOffset` 把颈根对准领口开口。衣服露出的颈部也要和底脸试同一肤色，避免换肤色后出现一截接缝。用自选瞳色和深棕肤色检查表情，检查眉间与眼白周围的色块边缘。
+> 在提供的「[男款或女款] · [动作名]」透明全身模板上换装。衣服款式为「[已确认的站姿成品]」。沿用这一格的头颈、肩肘腕、手指方向、髋膝和双脚着地位置，保持原画布与侧平视角度。画出完整领口到鞋底和露出的手脚。沿用已确认服装的剪裁、领型、衣长、配色和鞋。低饱和、平涂、透明背景。交付时导出无头服装图层。
+
+先确认站姿，再为每一个动作提供单张同姿势参考。袖口跟随手腕，手掌朝向与模板一致。掩口的手覆盖嘴部，托腮的手指到下颌，后撤时一只脚持续支撑。保留衣料自身的轮廓和厚度。
+
+在 `outfitFrames[服装ID][动作键]` 登记裁剪后图内的 `collar: [x, y]` 和 `soleY`，游戏把两点对齐到该动作共用的颈根和脚底线。每帧的 `-dyes.webp` 与服装图同尺寸，蓝通道标记露肤，红通道标记会遮住脸的手。托腮和掩口还要填写包住红色区域的 `foreground: [x, y, width, height]`。衣领附近的露肤用同一肤色试穿。用高饱和自选瞳色和深棕肤色检查表情，重点看虹膜上沿、眼白和眉间。
 
 ## 验收
 

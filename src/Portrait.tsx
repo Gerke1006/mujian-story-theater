@@ -75,20 +75,19 @@ function dye(
 
 type Point = number[];
 type HeadPlacement = { mouth: Point; neck: Point; neckLayerY: number };
-type PosePlacement = { position: Point; headOffset: Point; headAngle?: number; foreground?: number[] };
+type PoseTemplate = { neck: Point; headAngle: number; floor: number };
+type OutfitFrame = { collar: Point; soleY: number; foreground?: number[] };
 type OutfitPicture = {
   body: HTMLCanvasElement | HTMLImageElement;
-  position: Point;
+  template: PoseTemplate;
+  frame: OutfitFrame;
   widthScale: number;
-  headOffset: Point;
-  headAngle: number;
   foreground?: { hand: HTMLCanvasElement; x: number; y: number };
   pose: Pose;
 };
 const headModels: Record<string, HeadPlacement> = anchors.models;
-const outfitPlacement: Record<number, Point> = anchors.outfits;
-const standingHeadOffsets: Partial<Record<number, Point>> = anchors.standingHeadOffsets;
-const posePlacement: Record<number, Record<string, PosePlacement>> = anchors.poses;
+const poseTemplates: Record<string, Record<string, PoseTemplate>> = anchors.poseTemplates;
+const outfitFrames: Record<number, Record<string, OutfitFrame | undefined>> = anchors.outfitFrames;
 const widthScales: Partial<Record<number, number>> = anchors.outfitWidthScales;
 export const outfitWidthScale = (id: number) => widthScales[id] ?? 1;
 
@@ -179,12 +178,18 @@ function hairPictures(look: Avatar) {
 }
 
 async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
-  const poseKey = poseFiles[poses.indexOf(pose)]?.slice(1) ?? "";
-  const layout = posePlacement[look.outfit]?.[poseKey];
-  const id = "outfit-" + look.outfit + (layout ? "-" + poseKey : "");
+  const model = portraitWardrobeFor(look.gender);
+  const key = poseFiles[poses.indexOf(pose)]?.slice(1) || "standing";
+  const frame = outfitFrames[look.outfit]?.[key];
+  if (!frame) {
+    if (key !== "standing") return outfitPicture(look, "站立");
+    if (look.outfit === model.outfit[0]) throw Error("缺少服装站姿坐标");
+    return outfitPicture({ ...look, outfit: model.outfit[0] }, "站立");
+  }
+  const id = "outfit-" + look.outfit + (key === "standing" ? "" : "-" + key);
   const assets = await Promise.all([image(id), image(id + "-dyes")]).catch(error => {
-    if (layout) return null;
-    const outfit = portraitWardrobeFor(look.gender).outfit[0];
+    if (key !== "standing") return null;
+    const outfit = model.outfit[0];
     if (outfit === look.outfit) throw error;
     return outfitPicture({ ...look, outfit }, "站立");
   });
@@ -193,28 +198,27 @@ async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
   const [art, mask] = assets;
   const body = dye(art, mask, [zero, zero, skinTones[look.skin] ?? skinTones[1]], id + "/" + look.skin);
   let foreground: OutfitPicture["foreground"];
-  if (layout?.foreground) {
-    const [x, y, width, height] = layout.foreground;
+  if (frame.foreground) {
+    const [x, y, width, height] = frame.foreground;
     const hand = surface(width, height);
     const ctx = hand.getContext("2d")!;
     ctx.drawImage(mask, x, y, width, height, 0, 0, width, height);
-    const skin = ctx.getImageData(0, 0, width, height).data;
+    const coverage = ctx.getImageData(0, 0, width, height).data;
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(body, x, y, width, height, 0, 0, width, height);
     const pixels = ctx.getImageData(0, 0, width, height);
-    // Only the raised hand passes in front of the face. The collar stays behind it.
-    for (let i = 0; i < pixels.data.length; i += 4) pixels.data[i + 3] *= skin[i + 2] / 255;
+    // The outfit mask's red channel places the designated hand above the portrait.
+    for (let i = 0; i < pixels.data.length; i += 4) pixels.data[i + 3] *= coverage[i] / 255;
     ctx.putImageData(pixels, 0, 0);
     foreground = { hand, x, y };
   }
   return {
     body,
-    position: layout?.position ?? outfitPlacement[look.outfit],
+    template: poseTemplates[model.model][key],
+    frame,
     widthScale: outfitWidthScale(look.outfit),
-    headOffset: layout?.headOffset ?? standingHeadOffsets[look.outfit] ?? [0, 0],
-    headAngle: layout?.headAngle ?? 0,
     foreground,
-    pose: layout ? pose : "站立",
+    pose: key === "standing" ? "站立" : pose,
   };
 }
 
@@ -273,12 +277,12 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
       if (!active || !canvas) return;
       const output = canvas.getContext("2d")!;
       const { mouth: [mx, my], neck: [nx, ny], neckLayerY } = headModels[portraitWardrobeFor(look.gender).model];
-      const [dx, dy] = layer.headOffset;
-      const [bx, by] = layer.position;
+      const { neck: [collarX, collarY], floor, headAngle } = layer.template;
+      const { collar: [sourceX, sourceY], soleY } = layer.frame;
       const placement = new DOMMatrix([1.44, 0, 0, 1.44, 176, 25]);
-      const collarX = nx + dx;
-      const headPlacement = placement.translate(collarX, ny + dy).rotate(layer.headAngle);
-      const bodyPlacement = placement.translate(collarX, 0).scale(layer.widthScale, 1).translate(-collarX, 0);
+      const headPlacement = placement.translate(collarX, collarY).rotate(headAngle);
+      const bodyPlacement = placement.translate(collarX, collarY)
+        .scale(layer.widthScale, (floor - collarY) / (soleY - sourceY)).translate(-sourceX, -sourceY);
       const [headWidth, headHeight] = anchors.headCanvas;
       const previous = canvas.dataset.pose && canvas.dataset.pose !== layer.pose && !reducedMotion.matches
         ? surface(canvas.width, canvas.height) : null;
@@ -298,7 +302,7 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
         ctx.drawImage(portrait, 0, neckLayerY, headWidth, headHeight - neckLayerY,
           -nx, neckLayerY - ny, headWidth, headHeight - neckLayerY);
         ctx.setTransform(bodyPlacement);
-        ctx.drawImage(layer.body, bx, by);
+        ctx.drawImage(layer.body, 0, 0);
         ctx.setTransform(headPlacement);
         ctx.drawImage(portrait, 0, 0, headWidth, neckLayerY, -nx, -ny, headWidth, neckLayerY);
         if (shape) drawMouth(ctx, mouths[mouthShapes.indexOf(shape)], [mx - nx, my - ny],
@@ -307,7 +311,7 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
         if (layer.foreground) {
           const { hand, x, y } = layer.foreground;
           ctx.setTransform(bodyPlacement);
-          ctx.drawImage(hand, bx + x, by + y);
+          ctx.drawImage(hand, x, y);
         }
         if (previous && transition && fade > 0) {
           output.save();

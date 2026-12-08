@@ -123,151 +123,799 @@
       "footline": 919
     }
   },
-  "outfits": {
-    "13": [
-      56,
-      278
-    ],
-    "14": [
-      72,
-      293
-    ],
-    "15": [
-      51,
-      267
-    ],
-    "16": [
-      72,
-      284
-    ],
-    "17": [
-      61,
-      267
-    ],
-    "18": [
-      72,
-      284
-    ],
-    "19": [
-      85,
-      279
-    ]
-  },
-  "standingHeadOffsets": {
-    "13": [
-      2,
-      0
-    ],
-    "14": [
-      4,
-      -2
-    ],
-    "15": [
-      10,
-      -1
-    ],
-    "16": [
-      5,
-      -1
-    ],
-    "17": [
-      8,
-      -1
-    ],
-    "18": [
-      5,
-      -2
-    ],
-    "19": [
-      0,
-      -1
-    ]
-  },
   "outfitWidthScales": {
     "19": 1.3
   },
-  "poses": {
-    "13": {
-      "wave": {
-        "position": [
-          84,
-          271
+  "poseReference": {
+    "canvas": [
+      544,
+      960
+    ],
+    "origin": [
+      -32,
+      0
+    ]
+  },
+  "poseTemplates": {
+    "male": {
+      "standing": {
+        "neck": [
+          202,
+          279
         ],
-        "headOffset": [
-          2,
-          0
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            105,
+            558
+          ],
+          [
+            289,
+            553
+          ]
+        ],
+        "feet": [
+          [
+            124,
+            919
+          ],
+          [
+            285,
+            917
+          ]
+        ]
+      },
+      "wave": {
+        "neck": [
+          202,
+          279
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            133,
+            567
+          ],
+          [
+            343,
+            322
+          ]
+        ],
+        "feet": [
+          [
+            150,
+            919
+          ],
+          [
+            311,
+            917
+          ]
         ]
       },
       "explain": {
-        "position": [
-          78,
-          271
+        "neck": [
+          202,
+          279
         ],
-        "headOffset": [
-          2,
-          0
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            146,
+            436
+          ],
+          [
+            409,
+            430
+          ]
+        ],
+        "feet": [
+          [
+            149,
+            920
+          ],
+          [
+            311,
+            918
+          ]
         ]
       },
       "point": {
-        "position": [
-          81,
-          271
+        "neck": [
+          202,
+          279
         ],
-        "headOffset": [
-          2,
-          0
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            125,
+            554
+          ],
+          [
+            456,
+            364
+          ]
+        ],
+        "feet": [
+          [
+            152,
+            920
+          ],
+          [
+            313,
+            918
+          ]
         ]
       },
       "folded": {
-        "position": [
-          96,
-          271
+        "neck": [
+          202,
+          279
         ],
-        "headOffset": [
-          2,
-          0
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            174,
+            392
+          ],
+          [
+            274,
+            396
+          ]
+        ],
+        "feet": [
+          [
+            147,
+            919
+          ],
+          [
+            300,
+            916
+          ]
         ]
       },
       "hips": {
-        "position": [
-          37,
-          271
+        "neck": [
+          202,
+          279
         ],
-        "headOffset": [
-          2,
-          0
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            163,
+            498
+          ],
+          [
+            302,
+            495
+          ]
+        ],
+        "feet": [
+          [
+            134,
+            919
+          ],
+          [
+            304,
+            916
+          ]
         ]
       },
       "step": {
-        "position": [
-          -5,
-          287
+        "neck": [
+          192,
+          291
         ],
-        "headOffset": [
-          -8,
-          12
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            167,
+            474
+          ],
+          [
+            294,
+            416
+          ]
+        ],
+        "feet": [
+          [
+            33,
+            920
+          ],
+          [
+            271,
+            914
+          ]
         ]
       },
       "chest": {
-        "position": [
-          62,
-          260
+        "neck": [
+          202,
+          279
         ],
-        "headOffset": [
-          2,
-          0
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            122,
+            578
+          ],
+          [
+            243,
+            388
+          ]
+        ],
+        "feet": [
+          [
+            131,
+            919
+          ],
+          [
+            295,
+            917
+          ]
         ]
       },
       "think": {
-        "position": [
-          77,
-          252
-        ],
-        "headOffset": [
-          13,
-          0
+        "neck": [
+          213,
+          279
         ],
         "headAngle": 6,
+        "floor": 919,
+        "hands": [
+          [
+            191,
+            469
+          ],
+          [
+            258,
+            280
+          ]
+        ],
+        "feet": [
+          [
+            132,
+            919
+          ],
+          [
+            291,
+            917
+          ]
+        ]
+      },
+      "cover": {
+        "neck": [
+          205,
+          288
+        ],
+        "headAngle": 14,
+        "floor": 919,
+        "hands": [
+          [
+            124,
+            579
+          ],
+          [
+            262,
+            279
+          ]
+        ],
+        "feet": [
+          [
+            138,
+            919
+          ],
+          [
+            299,
+            917
+          ]
+        ]
+      },
+      "behind": {
+        "neck": [
+          202,
+          279
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [],
+        "feet": [
+          [
+            127,
+            919
+          ],
+          [
+            284,
+            918
+          ]
+        ]
+      },
+      "fist": {
+        "neck": [
+          202,
+          279
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            169,
+            383
+          ],
+          [
+            301,
+            565
+          ]
+        ],
+        "feet": [
+          [
+            131,
+            919
+          ],
+          [
+            289,
+            918
+          ]
+        ]
+      },
+      "palms": {
+        "neck": [
+          202,
+          279
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            209,
+            387
+          ],
+          [
+            240,
+            387
+          ]
+        ],
+        "feet": [
+          [
+            129,
+            919
+          ],
+          [
+            292,
+            919
+          ]
+        ]
+      }
+    },
+    "female": {
+      "standing": {
+        "neck": [
+          203,
+          293
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            112,
+            560
+          ],
+          [
+            285,
+            555
+          ]
+        ],
+        "feet": [
+          [
+            147,
+            919
+          ],
+          [
+            276,
+            916
+          ]
+        ]
+      },
+      "wave": {
+        "neck": [
+          203,
+          293
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            132,
+            564
+          ],
+          [
+            329,
+            334
+          ]
+        ],
+        "feet": [
+          [
+            164,
+            919
+          ],
+          [
+            287,
+            908
+          ]
+        ]
+      },
+      "explain": {
+        "neck": [
+          203,
+          293
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            175,
+            452
+          ],
+          [
+            380,
+            426
+          ]
+        ],
+        "feet": [
+          [
+            164,
+            919
+          ],
+          [
+            285,
+            908
+          ]
+        ]
+      },
+      "point": {
+        "neck": [
+          203,
+          293
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            130,
+            557
+          ],
+          [
+            427,
+            361
+          ]
+        ],
+        "feet": [
+          [
+            170,
+            920
+          ],
+          [
+            289,
+            908
+          ]
+        ]
+      },
+      "folded": {
+        "neck": [
+          205,
+          291
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            179,
+            402
+          ],
+          [
+            281,
+            410
+          ]
+        ],
+        "feet": [
+          [
+            133,
+            919
+          ],
+          [
+            236,
+            919
+          ]
+        ]
+      },
+      "hips": {
+        "neck": [
+          205,
+          291
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            158,
+            514
+          ],
+          [
+            286,
+            514
+          ]
+        ],
+        "feet": [
+          [
+            154,
+            919
+          ],
+          [
+            272,
+            915
+          ]
+        ]
+      },
+      "step": {
+        "neck": [
+          192,
+          305
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            156,
+            441
+          ],
+          [
+            297,
+            487
+          ]
+        ],
+        "feet": [
+          [
+            39,
+            919
+          ],
+          [
+            207,
+            913
+          ]
+        ]
+      },
+      "chest": {
+        "neck": [
+          203,
+          293
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            124,
+            577
+          ],
+          [
+            247,
+            375
+          ]
+        ],
+        "feet": [
+          [
+            150,
+            919
+          ],
+          [
+            275,
+            914
+          ]
+        ]
+      },
+      "think": {
+        "neck": [
+          212,
+          291
+        ],
+        "headAngle": 7,
+        "floor": 919,
+        "hands": [
+          [
+            204,
+            469
+          ],
+          [
+            247,
+            303
+          ]
+        ],
+        "feet": [
+          [
+            151,
+            919
+          ],
+          [
+            273,
+            914
+          ]
+        ]
+      },
+      "cover": {
+        "neck": [
+          206,
+          302
+        ],
+        "headAngle": 13,
+        "floor": 919,
+        "hands": [
+          [
+            125,
+            574
+          ],
+          [
+            247,
+            289
+          ]
+        ],
+        "feet": [
+          [
+            156,
+            919
+          ],
+          [
+            281,
+            915
+          ]
+        ]
+      },
+      "behind": {
+        "neck": [
+          204,
+          289
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [],
+        "feet": [
+          [
+            161,
+            919
+          ],
+          [
+            289,
+            916
+          ]
+        ]
+      },
+      "fist": {
+        "neck": [
+          204,
+          289
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            183,
+            381
+          ],
+          [
+            316,
+            558
+          ]
+        ],
+        "feet": [
+          [
+            161,
+            919
+          ],
+          [
+            290,
+            916
+          ]
+        ]
+      },
+      "palms": {
+        "neck": [
+          204,
+          289
+        ],
+        "headAngle": 0,
+        "floor": 919,
+        "hands": [
+          [
+            214,
+            384
+          ],
+          [
+            239,
+            384
+          ]
+        ],
+        "feet": [
+          [
+            159,
+            919
+          ],
+          [
+            291,
+            916
+          ]
+        ]
+      }
+    }
+  },
+  "outfitFrames": {
+    "13": {
+      "standing": {
+        "collar": [
+          146,
+          1
+        ],
+        "soleY": 639
+      },
+      "wave": {
+        "collar": [
+          118,
+          8
+        ],
+        "soleY": 647
+      },
+      "explain": {
+        "collar": [
+          124,
+          8
+        ],
+        "soleY": 646
+      },
+      "point": {
+        "collar": [
+          121,
+          8
+        ],
+        "soleY": 646
+      },
+      "folded": {
+        "collar": [
+          106,
+          8
+        ],
+        "soleY": 646
+      },
+      "hips": {
+        "collar": [
+          165,
+          8
+        ],
+        "soleY": 646
+      },
+      "step": {
+        "collar": [
+          197,
+          4
+        ],
+        "soleY": 630
+      },
+      "chest": {
+        "collar": [
+          140,
+          19
+        ],
+        "soleY": 657
+      },
+      "think": {
+        "collar": [
+          136,
+          27
+        ],
+        "soleY": 665,
         "foreground": [
           135,
           0,
@@ -276,15 +924,11 @@
         ]
       },
       "cover": {
-        "position": [
-          70,
-          251
+        "collar": [
+          135,
+          37
         ],
-        "headOffset": [
-          5,
-          9
-        ],
-        "headAngle": 14,
+        "soleY": 666,
         "foreground": [
           155,
           0,
@@ -293,117 +937,405 @@
         ]
       },
       "behind": {
-        "position": [
-          64,
-          264
+        "collar": [
+          138,
+          15
         ],
-        "headOffset": [
-          2,
-          0
-        ]
+        "soleY": 654
       },
       "fist": {
-        "position": [
-          54,
-          264
+        "collar": [
+          148,
+          15
         ],
-        "headOffset": [
-          2,
-          0
-        ]
+        "soleY": 654
       },
       "palms": {
-        "position": [
-          71,
-          264
+        "collar": [
+          131,
+          15
         ],
-        "headOffset": [
-          2,
-          0
+        "soleY": 654
+      }
+    },
+    "15": {
+      "standing": {
+        "collar": [
+          159,
+          11
+        ],
+        "soleY": 648
+      },
+      "wave": {
+        "collar": [
+          162,
+          11
+        ],
+        "soleY": 650
+      },
+      "explain": {
+        "collar": [
+          162,
+          11
+        ],
+        "soleY": 650
+      },
+      "point": {
+        "collar": [
+          159,
+          11
+        ],
+        "soleY": 648
+      },
+      "folded": {
+        "collar": [
+          138,
+          11
+        ],
+        "soleY": 649
+      },
+      "hips": {
+        "collar": [
+          192,
+          11
+        ],
+        "soleY": 649
+      },
+      "step": {
+        "collar": [
+          208,
+          8
+        ],
+        "soleY": 634
+      },
+      "chest": {
+        "collar": [
+          143,
+          11
+        ],
+        "soleY": 649
+      },
+      "think": {
+        "collar": [
+          152.0,
+          27
+        ],
+        "soleY": 667,
+        "foreground": [
+          152,
+          1,
+          79,
+          66
         ]
+      },
+      "cover": {
+        "collar": [
+          161.0,
+          38
+        ],
+        "soleY": 669,
+        "foreground": [
+          183,
+          1,
+          88,
+          78
+        ]
+      },
+      "behind": {
+        "collar": [
+          150,
+          11
+        ],
+        "soleY": 648
+      },
+      "fist": {
+        "collar": [
+          164,
+          11
+        ],
+        "soleY": 648
+      },
+      "palms": {
+        "collar": [
+          139,
+          11
+        ],
+        "soleY": 649
+      }
+    },
+    "17": {
+      "standing": {
+        "collar": [
+          147,
+          11
+        ],
+        "soleY": 651
+      },
+      "wave": {
+        "collar": [
+          155,
+          11
+        ],
+        "soleY": 650
+      },
+      "explain": {
+        "collar": [
+          149,
+          11
+        ],
+        "soleY": 651
+      },
+      "point": {
+        "collar": [
+          147,
+          11
+        ],
+        "soleY": 650
+      },
+      "folded": {
+        "collar": [
+          122,
+          11
+        ],
+        "soleY": 650
+      },
+      "hips": {
+        "collar": [
+          181,
+          11
+        ],
+        "soleY": 650
+      },
+      "step": {
+        "collar": [
+          165,
+          11
+        ],
+        "soleY": 635
+      },
+      "chest": {
+        "collar": [
+          147,
+          11
+        ],
+        "soleY": 650
+      },
+      "think": {
+        "collar": [
+          142.0,
+          27
+        ],
+        "soleY": 667,
+        "foreground": [
+          142,
+          1,
+          79,
+          66
+        ]
+      },
+      "cover": {
+        "collar": [
+          149.0,
+          38
+        ],
+        "soleY": 669,
+        "foreground": [
+          171,
+          1,
+          88,
+          78
+        ]
+      },
+      "behind": {
+        "collar": [
+          140,
+          11
+        ],
+        "soleY": 651
+      },
+      "fist": {
+        "collar": [
+          147,
+          11
+        ],
+        "soleY": 650
+      },
+      "palms": {
+        "collar": [
+          122,
+          11
+        ],
+        "soleY": 650
+      }
+    },
+    "19": {
+      "standing": {
+        "collar": [
+          115,
+          -1
+        ],
+        "soleY": 640
+      },
+      "wave": {
+        "collar": [
+          153,
+          -1
+        ],
+        "soleY": 640
+      },
+      "explain": {
+        "collar": [
+          188,
+          -1
+        ],
+        "soleY": 640
+      },
+      "point": {
+        "collar": [
+          117,
+          -1
+        ],
+        "soleY": 640
+      },
+      "folded": {
+        "collar": [
+          91,
+          -1
+        ],
+        "soleY": 640
+      },
+      "hips": {
+        "collar": [
+          137,
+          -1
+        ],
+        "soleY": 640
+      },
+      "step": {
+        "collar": [
+          165,
+          2
+        ],
+        "soleY": 640
+      },
+      "chest": {
+        "collar": [
+          105,
+          -1
+        ],
+        "soleY": 640
+      },
+      "think": {
+        "collar": [
+          140.76923076923077,
+          27
+        ],
+        "soleY": 667,
+        "foreground": [
+          140,
+          1,
+          62,
+          66
+        ]
+      },
+      "cover": {
+        "collar": [
+          120,
+          53
+        ],
+        "soleY": 685,
+        "foreground": [
+          92,
+          0,
+          60,
+          72
+        ]
+      },
+      "behind": {
+        "collar": [
+          139,
+          -1
+        ],
+        "soleY": 640
+      },
+      "fist": {
+        "collar": [
+          140,
+          -1
+        ],
+        "soleY": 640
+      },
+      "palms": {
+        "collar": [
+          100,
+          -1
+        ],
+        "soleY": 640
       }
     },
     "14": {
-      "wave": {
-        "position": [
-          86,
-          287
+      "standing": {
+        "collar": [
+          131,
+          0
         ],
-        "headOffset": [
-          4,
-          -2
-        ]
+        "soleY": 624
+      },
+      "wave": {
+        "collar": [
+          117,
+          6
+        ],
+        "soleY": 630
       },
       "explain": {
-        "position": [
-          85,
-          287
+        "collar": [
+          118,
+          6
         ],
-        "headOffset": [
-          4,
-          -2
-        ]
+        "soleY": 630
       },
       "point": {
-        "position": [
-          91,
-          287
+        "collar": [
+          112,
+          6
         ],
-        "headOffset": [
-          4,
-          -2
-        ]
+        "soleY": 630
       },
       "folded": {
-        "position": [
-          92,
-          287
+        "collar": [
+          113,
+          4
         ],
-        "headOffset": [
-          6,
-          -4
-        ]
+        "soleY": 631
       },
       "hips": {
-        "position": [
-          46,
-          287
+        "collar": [
+          159,
+          4
         ],
-        "headOffset": [
-          6,
-          -4
-        ]
+        "soleY": 631
       },
       "step": {
-        "position": [
-          -21,
-          303
+        "collar": [
+          213,
+          2
         ],
-        "headOffset": [
-          -7,
-          10
-        ]
+        "soleY": 615
       },
       "chest": {
-        "position": [
-          78,
-          278
+        "collar": [
+          125,
+          15
         ],
-        "headOffset": [
-          4,
-          -2
-        ]
+        "soleY": 639
       },
       "think": {
-        "position": [
-          69,
-          277
+        "collar": [
+          143,
+          14
         ],
-        "headOffset": [
-          13,
-          -4
-        ],
-        "headAngle": 7,
+        "soleY": 640,
         "foreground": [
           151,
           0,
@@ -412,15 +1344,11 @@
         ]
       },
       "cover": {
-        "position": [
-          82,
-          268
+        "collar": [
+          124,
+          34
         ],
-        "headOffset": [
-          7,
-          7
-        ],
-        "headAngle": 13,
+        "soleY": 649,
         "foreground": [
           126,
           0,
@@ -429,706 +1357,235 @@
         ]
       },
       "behind": {
-        "position": [
-          80,
-          278
+        "collar": [
+          124,
+          11
         ],
-        "headOffset": [
-          5,
-          -6
-        ]
+        "soleY": 639
       },
       "fist": {
-        "position": [
-          80,
-          277
-        ],
-        "headOffset": [
-          5,
-          -6
-        ]
-      },
-      "palms": {
-        "position": [
-          81,
-          278
-        ],
-        "headOffset": [
-          5,
-          -6
-        ]
-      }
-    },
-    "15": {
-      "wave": {
-        "position": [
-          48,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "explain": {
-        "position": [
-          48,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "point": {
-        "position": [
-          51,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "folded": {
-        "position": [
-          72,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "hips": {
-        "position": [
-          18,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "step": {
-        "position": [
-          -9,
-          283
-        ],
-        "headOffset": [
-          -1,
+        "collar": [
+          124,
           12
-        ]
-      },
-      "chest": {
-        "position": [
-          67,
-          267
         ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "think": {
-        "position": [
-          73,
-          270
-        ],
-        "headOffset": [
-          15,
-          3
-        ],
-        "foreground": [
-          0,
-          0,
-          268,
-          92
-        ]
-      },
-      "cover": {
-        "position": [
-          70,
-          275
-        ],
-        "headOffset": [
-          12,
-          8
-        ],
-        "foreground": [
-          0,
-          0,
-          268,
-          92
-        ]
-      },
-      "behind": {
-        "position": [
-          60,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
-      },
-      "fist": {
-        "position": [
-          46,
-          267
-        ],
-        "headOffset": [
-          10,
-          -1
-        ]
+        "soleY": 640
       },
       "palms": {
-        "position": [
-          71,
-          267
+        "collar": [
+          123,
+          11
         ],
-        "headOffset": [
-          10,
-          -1
-        ]
+        "soleY": 639
       }
     },
     "16": {
-      "wave": {
-        "position": [
-          72,
-          284
+      "standing": {
+        "collar": [
+          132,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
+      },
+      "wave": {
+        "collar": [
+          132,
+          10
+        ],
+        "soleY": 634
       },
       "explain": {
-        "position": [
-          69,
-          284
+        "collar": [
+          135,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "point": {
-        "position": [
-          72,
-          284
+        "collar": [
+          132,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "folded": {
-        "position": [
-          85,
-          284
+        "collar": [
+          119,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "hips": {
-        "position": [
-          46,
-          284
+        "collar": [
+          158,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "step": {
-        "position": [
-          35,
-          299
+        "collar": [
+          156,
+          10
         ],
-        "headOffset": [
-          -8,
-          14
-        ]
+        "soleY": 616
       },
       "chest": {
-        "position": [
-          71,
-          284
+        "collar": [
+          133,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "think": {
-        "position": [
-          87,
-          287
+        "collar": [
+          123.0,
+          12
         ],
-        "headOffset": [
-          9,
-          3
-        ],
+        "soleY": 640,
         "foreground": [
-          0,
-          0,
-          245,
-          92
+          124,
+          4,
+          62,
+          68
         ]
       },
       "cover": {
-        "position": [
-          73,
-          292
+        "collar": [
+          134.0,
+          34
         ],
-        "headOffset": [
-          7,
-          7
-        ],
+        "soleY": 651,
         "foreground": [
-          0,
-          0,
-          256,
-          92
+          141,
+          1,
+          74,
+          77
         ]
       },
       "behind": {
-        "position": [
-          83,
-          284
+        "collar": [
+          121,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "fist": {
-        "position": [
-          72,
-          284
+        "collar": [
+          132,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
+        "soleY": 634
       },
       "palms": {
-        "position": [
-          85,
-          284
+        "collar": [
+          119,
+          10
         ],
-        "headOffset": [
-          5,
-          -1
-        ]
-      }
-    },
-    "17": {
-      "wave": {
-        "position": [
-          47,
-          267
-        ],
-        "headOffset": [
-          2,
-          -1
-        ]
-      },
-      "explain": {
-        "position": [
-          59,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "point": {
-        "position": [
-          61,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "folded": {
-        "position": [
-          86,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "hips": {
-        "position": [
-          27,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "step": {
-        "position": [
-          30,
-          282
-        ],
-        "headOffset": [
-          -5,
-          14
-        ]
-      },
-      "chest": {
-        "position": [
-          61,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "think": {
-        "position": [
-          87,
-          269
-        ],
-        "headOffset": [
-          14,
-          2
-        ],
-        "foreground": [
-          0,
-          0,
-          258,
-          92
-        ]
-      },
-      "cover": {
-        "position": [
-          91,
-          275
-        ],
-        "headOffset": [
-          13,
-          7
-        ],
-        "foreground": [
-          0,
-          0,
-          256,
-          92
-        ]
-      },
-      "behind": {
-        "position": [
-          68,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "fist": {
-        "position": [
-          61,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
-      },
-      "palms": {
-        "position": [
-          86,
-          267
-        ],
-        "headOffset": [
-          8,
-          -1
-        ]
+        "soleY": 633
       }
     },
     "18": {
-      "wave": {
-        "position": [
-          70,
-          284
+      "standing": {
+        "collar": [
+          132,
+          9
         ],
-        "headOffset": [
-          5,
-          -2
-        ]
+        "soleY": 634
+      },
+      "wave": {
+        "collar": [
+          134,
+          9
+        ],
+        "soleY": 634
       },
       "explain": {
-        "position": [
-          76,
-          284
+        "collar": [
+          128,
+          9
         ],
-        "headOffset": [
-          5,
-          -2
-        ]
+        "soleY": 634
       },
       "point": {
-        "position": [
-          74,
-          284
+        "collar": [
+          130,
+          9
         ],
-        "headOffset": [
-          5,
-          -2
-        ]
+        "soleY": 634
       },
       "folded": {
-        "position": [
-          92,
-          284
-        ],
-        "headOffset": [
-          5,
-          -2
-        ]
-      },
-      "hips": {
-        "position": [
-          27,
-          284
-        ],
-        "headOffset": [
-          5,
-          -2
-        ]
-      },
-      "step": {
-        "position": [
-          -3,
-          299
-        ],
-        "headOffset": [
-          -5,
-          12
-        ]
-      },
-      "chest": {
-        "position": [
-          76,
-          284
-        ],
-        "headOffset": [
-          5,
-          -2
-        ]
-      },
-      "think": {
-        "position": [
-          95,
-          286
-        ],
-        "headOffset": [
-          9,
-          1
-        ],
-        "foreground": [
-          0,
-          0,
-          253,
-          92
-        ]
-      },
-      "cover": {
-        "position": [
-          78,
-          292
-        ],
-        "headOffset": [
-          8,
-          6
-        ],
-        "foreground": [
-          0,
-          0,
-          267,
-          92
-        ]
-      },
-      "behind": {
-        "position": [
-          76,
-          284
-        ],
-        "headOffset": [
-          5,
-          -2
-        ]
-      },
-      "fist": {
-        "position": [
-          70,
-          284
-        ],
-        "headOffset": [
-          5,
-          -2
-        ]
-      },
-      "palms": {
-        "position": [
-          95,
-          284
-        ],
-        "headOffset": [
-          5,
-          -2
-        ]
-      }
-    },
-    "19": {
-      "wave": {
-        "position": [
-          47,
-          279
-        ],
-        "headOffset": [
-          0,
-          -1
-        ]
-      },
-      "explain": {
-        "position": [
-          12,
-          279
-        ],
-        "headOffset": [
-          0,
-          -1
-        ]
-      },
-      "point": {
-        "position": [
-          83,
-          279
-        ],
-        "headOffset": [
-          0,
-          -1
-        ]
-      },
-      "folded": {
-        "position": [
-          109,
-          279
-        ],
-        "headOffset": [
-          0,
-          -1
-        ]
-      },
-      "hips": {
-        "position": [
-          63,
-          279
-        ],
-        "headOffset": [
-          0,
-          -1
-        ]
-      },
-      "step": {
-        "position": [
-          26,
-          279
-        ],
-        "headOffset": [
-          -9,
-          2
-        ]
-      },
-      "chest": {
-        "position": [
-          95,
-          279
-        ],
-        "headOffset": [
-          0,
-          -1
-        ]
-      },
-      "think": {
-        "position": [
-          57,
-          279
-        ],
-        "headOffset": [
-          3,
-          3
-        ],
-        "headAngle": 5,
-        "foreground": [
+        "collar": [
           112,
-          0,
-          59,
-          70
-        ]
-      },
-      "cover": {
-        "position": [
-          75,
-          234
+          9
         ],
-        "headOffset": [
-          -5,
+        "soleY": 633
+      },
+      "hips": {
+        "collar": [
+          177,
+          9
+        ],
+        "soleY": 633
+      },
+      "step": {
+        "collar": [
+          197,
           8
         ],
-        "headAngle": 7,
+        "soleY": 619
+      },
+      "chest": {
+        "collar": [
+          128,
+          9
+        ],
+        "soleY": 633
+      },
+      "think": {
+        "collar": [
+          130.0,
+          11
+        ],
+        "soleY": 639,
         "foreground": [
-          92,
-          0,
-          60,
-          72
+          131,
+          3,
+          62,
+          68
+        ]
+      },
+      "cover": {
+        "collar": [
+          134.0,
+          34
+        ],
+        "soleY": 651,
+        "foreground": [
+          141,
+          1,
+          74,
+          77
         ]
       },
       "behind": {
-        "position": [
-          61,
-          279
+        "collar": [
+          128,
+          9
         ],
-        "headOffset": [
-          0,
-          -1
-        ]
+        "soleY": 633
       },
       "fist": {
-        "position": [
-          60,
-          279
+        "collar": [
+          134,
+          9
         ],
-        "headOffset": [
-          0,
-          -1
-        ]
+        "soleY": 633
       },
       "palms": {
-        "position": [
-          100,
-          279
+        "collar": [
+          109,
+          9
         ],
-        "headOffset": [
-          0,
-          -1
-        ]
+        "soleY": 632
       }
     }
   }

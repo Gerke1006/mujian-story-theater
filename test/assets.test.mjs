@@ -8,6 +8,8 @@ test("随仓库分发的场景和界面素材可读取，角色素材与衣橱�
   const art = new URL("../public/art/", import.meta.url);
   const anchors = JSON.parse(await readFile(new URL("../src/anchors.json", import.meta.url), "utf8"));
   const standardLayers = new Set();
+  const frames = new Map();
+  const dimensions = new Map();
   const files = new Set([
     ...themes.flatMap(t => t.scenes.map((_, i) => t.id + "-" + i)),
     ...["atelier", "bag", "casebook", "journal", "people", "settings",
@@ -34,20 +36,21 @@ test("随仓库分发的场景和界面素材可读取，角色素材与衣橱�
           const [x, y] = head[name];
           assert.ok(x >= 0 && x < width && y >= 0 && y < height, model + " " + name);
         }
+        assert.deepEqual(Object.keys(anchors.poseTemplates[model]), poseFiles.map(suffix => suffix.slice(1) || "standing"));
       }
       if (portraitLibraryReady) for (const id of outfit) {
-        assert.ok(anchors.outfits[id], "站立坐标 outfit-" + id);
-        for (const suffix of poseFiles.slice(1)) {
-          const pose = anchors.poses[id]?.[suffix.slice(1)];
-          assert.ok(pose?.position.length === 2 && pose?.headOffset.length === 2,
-            "需要完整的动作坐标 outfit-" + id + suffix);
-          assert.ok([...pose.position, ...pose.headOffset].every(Number.isFinite));
-          if (pose.headAngle !== undefined) assert.ok(Number.isFinite(pose.headAngle));
-          if (pose.foreground) {
-            assert.equal(pose.foreground.length, 4);
-            assert.ok(pose.foreground.every(Number.isFinite));
-            assert.ok(pose.foreground[2] > 0 && pose.foreground[3] > 0);
+        for (const suffix of poseFiles) {
+          const key = suffix.slice(1) || "standing";
+          const name = "outfit-" + id + suffix;
+          const frame = anchors.outfitFrames[id]?.[key];
+          assert.ok(frame?.collar.length === 2, "需要领口坐标 " + name);
+          assert.ok([...frame.collar, frame.soleY].every(Number.isFinite));
+          assert.ok(frame.soleY > frame.collar[1], name);
+          if (key === "think" || key === "cover") {
+            assert.equal(frame.foreground?.length, 4, "需要前置手区域 " + name);
           }
+          frames.set(name, frame);
+          frames.set(name + "-dyes", frame);
         }
       }
       return [...faceLayers, ...hairLayers, ...bodies, ...bodies.map(name => name + "-dyes")];
@@ -64,11 +67,25 @@ test("随仓库分发的场景和界面素材可读取，角色素材与衣橱�
     assert.equal(buffer.toString("ascii", 0, 4), "RIFF", name);
     assert.equal(buffer.toString("ascii", 8, 12), "WEBP", name);
     assert.equal(buffer.readUInt32LE(4) + 8, buffer.length, name);
-    if (standardLayers.has(name)) {
-      assert.equal(buffer.toString("ascii", 12, 16), "VP8L", name);
-      assert.equal(buffer[20], 0x2f, name);
+    if (standardLayers.has(name) || frames.has(name)) {
+      const format = buffer.toString("ascii", 12, 16);
+      assert.ok(format === "VP8L" || (!standardLayers.has(name) && format === "VP8X"), name);
+      if (format === "VP8L") assert.equal(buffer[20], 0x2f, name);
       const packed = buffer.readUInt32LE(21);
-      assert.deepEqual([(packed & 0x3fff) + 1, ((packed >>> 14) & 0x3fff) + 1], anchors.headCanvas, name);
+      const width = format === "VP8X" ? buffer.readUIntLE(24, 3) + 1 : (packed & 0x3fff) + 1;
+      const height = format === "VP8X" ? buffer.readUIntLE(27, 3) + 1 : ((packed >>> 14) & 0x3fff) + 1;
+      if (standardLayers.has(name)) assert.deepEqual([width, height], anchors.headCanvas, name);
+      const frame = frames.get(name);
+      if (frame) {
+        if (name.endsWith("-dyes")) assert.deepEqual([width, height], dimensions.get(name.slice(0, -5)), name);
+        else dimensions.set(name, [width, height]);
+        assert.ok(frame.soleY < height && frame.collar[0] >= 0 && frame.collar[0] < width, name);
+        if (frame.foreground) {
+          const [x, y, w, h] = frame.foreground;
+          assert.ok([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0, name);
+          assert.ok(x + w <= width && y + h <= height, name);
+        }
+      }
     }
   }
 });
@@ -85,22 +102,35 @@ test("旧素材编号按相似外形映射至现有立绘，保留存档编号�
   }
 });
 
-test("卡其长风衣的掩口手部范围覆盖男款基准的嘴部锚点", async () => {
-  const { models, poses, outfitWidthScales } = JSON.parse(
+test("全身模板涵盖男女全部动作，服装的掩口范围覆盖模板嘴部", async () => {
+  const { models, poseTemplates, outfitFrames, outfitWidthScales, poseReference } = JSON.parse(
     await readFile(new URL("../src/anchors.json", import.meta.url), "utf8"),
   );
-  const { mouth: [mx, my], neck: [nx, ny] } = models.male;
-  const { position: [bx, by], headOffset: [dx, dy], headAngle, foreground: [x, y, width, height] } =
-    poses[19].cover;
-  const tilt = headAngle * Math.PI / 180;
-  const pivotX = dx + nx;
-  const mouthX = pivotX + (mx - nx) * Math.cos(tilt) - (my - ny) * Math.sin(tilt);
-  const mouthY = dy + ny + (mx - nx) * Math.sin(tilt) + (my - ny) * Math.cos(tilt);
-  const scale = outfitWidthScales[19] ?? 1;
-  const handX = pivotX + (bx + x - pivotX) * scale;
-  const handY = by + y;
-  assert.ok(handX <= mouthX && mouthX < handX + width * scale);
-  assert.ok(handY <= mouthY && mouthY < handY + height);
+  for (const gender of ["男", "女"]) {
+    const { model, outfit } = portraitWardrobeFor(gender);
+    const templates = poseTemplates[model];
+    for (const [key, template] of Object.entries(templates)) {
+      const image = await readFile(new URL(`../docs/reference/poses/${model}/${key}.png`, import.meta.url));
+      assert.equal(image.toString("ascii", 12, 16), "IHDR");
+      assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], poseReference.canvas);
+      assert.equal(image[25], 6, "模板必须保留透明画布");
+      assert.equal(template.floor, models[model].footline);
+      assert.equal(template.feet.length, 2);
+      assert.ok(Math.abs(Math.max(...template.feet.map(([, y]) => y)) - template.floor) <= 3);
+    }
+    const { mouth: [mx, my], neck: [nx, ny] } = models[model];
+    const { neck: [, targetY], headAngle, floor } = templates.cover;
+    const tilt = headAngle * Math.PI / 180;
+    const mouthOffsetX = (mx - nx) * Math.cos(tilt) - (my - ny) * Math.sin(tilt);
+    const mouthOffsetY = (mx - nx) * Math.sin(tilt) + (my - ny) * Math.cos(tilt);
+    for (const id of outfit) {
+      const { collar: [cx, cy], soleY, foreground: [x, y, width, height] } = outfitFrames[id].cover;
+      const mouthX = cx + mouthOffsetX / (outfitWidthScales[id] ?? 1);
+      const mouthY = cy + mouthOffsetY * (soleY - cy) / (floor - targetY);
+      assert.ok(x <= mouthX && mouthX < x + width, `outfit-${id} 掩口横向`);
+      assert.ok(y <= mouthY && mouthY < y + height, `outfit-${id} 掩口纵向`);
+    }
+  }
 });
 
 test("说话口型会随文字变化，标点停顿并在有限时间内结束", () => {
