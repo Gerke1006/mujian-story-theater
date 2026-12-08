@@ -1587,6 +1587,636 @@
         ],
         "soleY": 632
       }
+    },
+    "21": {
+      "standing": {
+        "collar": [
+          166.26,
+          15.73
+        ],
+        "soleY": 656
+      },
+      "wave": {
+        "collar": [
+          159.67,
+          15.8
+        ],
+        "soleY": 657
+      },
+      "explain": {
+        "collar": [
+          158.54,
+          15.71
+        ],
+        "soleY": 655
+      },
+      "point": {
+        "collar": [
+          162.61,
+          15.8
+        ],
+        "soleY": 658
+      },
+      "folded": {
+        "collar": [
+          129.42,
+          18.81
+        ],
+        "soleY": 660
+      },
+      "hips": {
+        "collar": [
+          192.05,
+          15.79
+        ],
+        "soleY": 656
+      },
+      "step": {
+        "collar": [
+          202.81,
+          18.75
+        ],
+        "soleY": 649
+      },
+      "chest": {
+        "collar": [
+          156.9,
+          18.81
+        ],
+        "soleY": 660
+      },
+      "think": {
+        "collar": [
+          159.0,
+          27
+        ],
+        "soleY": 666,
+        "foreground": [
+          159,
+          1,
+          79,
+          66
+        ]
+      },
+      "cover": {
+        "collar": [
+          164.0,
+          38
+        ],
+        "soleY": 668,
+        "foreground": [
+          186,
+          1,
+          88,
+          78
+        ]
+      },
+      "behind": {
+        "collar": [
+          158.97,
+          18.73
+        ],
+        "soleY": 659
+      },
+      "fist": {
+        "collar": [
+          164.3,
+          15.77
+        ],
+        "soleY": 656
+      },
+      "palms": {
+        "collar": [
+          163.9,
+          18.76
+        ],
+        "soleY": 661
+      }
+    },
+    "22": {
+      "standing": {
+        "collar": [
+          126.77,
+          16.86
+        ],
+        "soleY": 658
+      },
+      "wave": {
+        "collar": [
+          125.3,
+          16.86
+        ],
+        "soleY": 658
+      },
+      "explain": {
+        "collar": [
+          126.58,
+          16.86
+        ],
+        "soleY": 659
+      },
+      "point": {
+        "collar": [
+          126.26,
+          16.86
+        ],
+        "soleY": 658
+      },
+      "folded": {
+        "collar": [
+          108.27,
+          16.97
+        ],
+        "soleY": 659
+      },
+      "hips": {
+        "collar": [
+          166.5,
+          14.36
+        ],
+        "soleY": 657
+      },
+      "step": {
+        "collar": [
+          186.22,
+          14.1
+        ],
+        "soleY": 644
+      },
+      "chest": {
+        "collar": [
+          138.01,
+          16.97
+        ],
+        "soleY": 659
+      },
+      "think": {
+        "collar": [
+          129.0,
+          27
+        ],
+        "soleY": 667,
+        "foreground": [
+          129,
+          1,
+          79,
+          66
+        ]
+      },
+      "cover": {
+        "collar": [
+          125.0,
+          38
+        ],
+        "soleY": 669,
+        "foreground": [
+          147,
+          1,
+          88,
+          78
+        ]
+      },
+      "behind": {
+        "collar": [
+          131.51,
+          14.08
+        ],
+        "soleY": 655
+      },
+      "fist": {
+        "collar": [
+          139.67,
+          14.1
+        ],
+        "soleY": 655
+      },
+      "palms": {
+        "collar": [
+          121.95,
+          13.91
+        ],
+        "soleY": 654
+      }
+    },
+    "20": {
+      "standing": {
+        "collar": [
+          131.67,
+          20.51
+        ],
+        "soleY": 663
+      },
+      "wave": {
+        "collar": [
+          121.52,
+          20.44
+        ],
+        "soleY": 662
+      },
+      "explain": {
+        "collar": [
+          135.41,
+          17.63
+        ],
+        "soleY": 659
+      },
+      "point": {
+        "collar": [
+          132.63,
+          17.57
+        ],
+        "soleY": 660
+      },
+      "folded": {
+        "collar": [
+          99.69,
+          17.0
+        ],
+        "soleY": 657
+      },
+      "hips": {
+        "collar": [
+          180.36,
+          19.76
+        ],
+        "soleY": 662
+      },
+      "step": {
+        "collar": [
+          182.99,
+          16.86
+        ],
+        "soleY": 646
+      },
+      "chest": {
+        "collar": [
+          140.51,
+          19.68
+        ],
+        "soleY": 661
+      },
+      "think": {
+        "collar": [
+          133.0,
+          27
+        ],
+        "soleY": 666,
+        "foreground": [
+          133,
+          1,
+          79,
+          66
+        ]
+      },
+      "cover": {
+        "collar": [
+          129.0,
+          38
+        ],
+        "soleY": 668,
+        "foreground": [
+          151,
+          1,
+          88,
+          78
+        ]
+      },
+      "behind": {
+        "collar": [
+          135.15,
+          16.69
+        ],
+        "soleY": 657
+      },
+      "fist": {
+        "collar": [
+          142.79,
+          14.14
+        ],
+        "soleY": 654
+      },
+      "palms": {
+        "collar": [
+          108.77,
+          11.64
+        ],
+        "soleY": 653
+      }
+    },
+    "24": {
+      "standing": {
+        "collar": [
+          118.58,
+          16.86
+        ],
+        "soleY": 645
+      },
+      "wave": {
+        "collar": [
+          118.61,
+          16.84
+        ],
+        "soleY": 643
+      },
+      "explain": {
+        "collar": [
+          122.73,
+          16.72
+        ],
+        "soleY": 643
+      },
+      "point": {
+        "collar": [
+          119.38,
+          16.79
+        ],
+        "soleY": 644
+      },
+      "folded": {
+        "collar": [
+          114.07,
+          16.81
+        ],
+        "soleY": 647
+      },
+      "hips": {
+        "collar": [
+          157.7,
+          14.14
+        ],
+        "soleY": 643
+      },
+      "step": {
+        "collar": [
+          181.08,
+          16.38
+        ],
+        "soleY": 632
+      },
+      "chest": {
+        "collar": [
+          122.35,
+          16.6
+        ],
+        "soleY": 644
+      },
+      "think": {
+        "collar": [
+          127.0,
+          16
+        ],
+        "soleY": 643,
+        "foreground": [
+          128,
+          8,
+          62,
+          68
+        ]
+      },
+      "cover": {
+        "collar": [
+          116.0,
+          34
+        ],
+        "soleY": 650,
+        "foreground": [
+          123,
+          1,
+          74,
+          77
+        ]
+      },
+      "behind": {
+        "collar": [
+          127.67,
+          16.65
+        ],
+        "soleY": 649
+      },
+      "fist": {
+        "collar": [
+          125.67,
+          16.7
+        ],
+        "soleY": 649
+      },
+      "palms": {
+        "collar": [
+          129.11,
+          16.7
+        ],
+        "soleY": 648
+      }
+    },
+    "23": {
+      "standing": {
+        "collar": [
+          129.57,
+          16.43
+        ],
+        "soleY": 643
+      },
+      "wave": {
+        "collar": [
+          129.53,
+          16.44
+        ],
+        "soleY": 643
+      },
+      "explain": {
+        "collar": [
+          135.1,
+          19.0
+        ],
+        "soleY": 646
+      },
+      "point": {
+        "collar": [
+          127.07,
+          16.43
+        ],
+        "soleY": 643
+      },
+      "folded": {
+        "collar": [
+          131.62,
+          16.65
+        ],
+        "soleY": 647
+      },
+      "hips": {
+        "collar": [
+          152.58,
+          16.47
+        ],
+        "soleY": 644
+      },
+      "step": {
+        "collar": [
+          189.6,
+          16.11
+        ],
+        "soleY": 632
+      },
+      "chest": {
+        "collar": [
+          125.66,
+          16.41
+        ],
+        "soleY": 642
+      },
+      "think": {
+        "collar": [
+          129.0,
+          17
+        ],
+        "soleY": 645,
+        "foreground": [
+          130,
+          9,
+          62,
+          68
+        ]
+      },
+      "cover": {
+        "collar": [
+          127.0,
+          34
+        ],
+        "soleY": 651,
+        "foreground": [
+          134,
+          1,
+          74,
+          77
+        ]
+      },
+      "behind": {
+        "collar": [
+          131.48,
+          16.6
+        ],
+        "soleY": 648
+      },
+      "fist": {
+        "collar": [
+          130.92,
+          16.6
+        ],
+        "soleY": 648
+      },
+      "palms": {
+        "collar": [
+          134.74,
+          16.58
+        ],
+        "soleY": 647
+      }
+    },
+    "25": {
+      "standing": {
+        "collar": [
+          123.21,
+          17.01
+        ],
+        "soleY": 644
+      },
+      "wave": {
+        "collar": [
+          118.2,
+          14.33
+        ],
+        "soleY": 641
+      },
+      "explain": {
+        "collar": [
+          125.43,
+          17.01
+        ],
+        "soleY": 644
+      },
+      "point": {
+        "collar": [
+          108.44,
+          17.01
+        ],
+        "soleY": 644
+      },
+      "folded": {
+        "collar": [
+          105.69,
+          17.01
+        ],
+        "soleY": 646
+      },
+      "hips": {
+        "collar": [
+          139.63,
+          17.01
+        ],
+        "soleY": 646
+      },
+      "step": {
+        "collar": [
+          179.39,
+          16.7
+        ],
+        "soleY": 632
+      },
+      "chest": {
+        "collar": [
+          111.86,
+          16.95
+        ],
+        "soleY": 644
+      },
+      "think": {
+        "collar": [
+          128.0,
+          17
+        ],
+        "soleY": 645,
+        "foreground": [
+          129,
+          9,
+          62,
+          68
+        ]
+      },
+      "cover": {
+        "collar": [
+          121.0,
+          34
+        ],
+        "soleY": 650,
+        "foreground": [
+          128,
+          1,
+          74,
+          77
+        ]
+      },
+      "behind": {
+        "collar": [
+          129.81,
+          17.13
+        ],
+        "soleY": 649
+      },
+      "fist": {
+        "collar": [
+          113.04,
+          17.13
+        ],
+        "soleY": 649
+      },
+      "palms": {
+        "collar": [
+          104.22,
+          17.08
+        ],
+        "soleY": 649
+      }
     }
   }
 }
