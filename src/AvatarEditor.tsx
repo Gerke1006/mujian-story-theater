@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { hairs, outfits, expressions, poses, portraitParts, portraitWardrobeFor, portraitLibraryReady } from "../shared/catalog.mjs";
-import { Portrait, HeadSample } from "./Portrait";
+import { Portrait, HeadSample, outfitWidthScale } from "./Portrait";
 import type { Avatar, Expression, Pose } from "./types";
 
 const eyePalette = [["石墨","#636262"],["栗棕","#775942"],["琥珀","#a28345"],["雾蓝","#57758a"],["苔绿","#657d69"],["烟紫","#83708b"]];
@@ -63,7 +63,8 @@ export function AvatarEditor({ look, change, name = "我的自设" }: { look: Av
             const hair = tab === "发型", key = hair ? "hair" : "outfit";
             const title = (hair ? hairs : outfits)[i];
             return <button key={key+i} aria-label={title} aria-pressed={visible[key] === i} onClick={() => change({...look, [key]:i})}>
-              <span className="swatch-art" aria-hidden="true">{hair ? <HeadSample look={{ ...look, hair:i }}/> : <img src={"/art/outfit-"+i+".webp"} alt=""/>}</span>
+              <span className="swatch-art" aria-hidden="true">{hair ? <HeadSample look={{ ...look, hair:i }}/> :
+                <img src={"/art/outfit-"+i+".webp"} alt="" style={{ transform: `scaleX(${outfitWidthScale(i)})` }} />}</span>
             </button>;
           })}
         </div>

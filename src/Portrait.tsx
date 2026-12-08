@@ -77,6 +77,7 @@ type PosePlacement = { position: Point; headOffset: Point; headAngle?: number; f
 type OutfitPicture = {
   body: HTMLCanvasElement | HTMLImageElement;
   position: Point;
+  widthScale: number;
   headOffset: Point;
   headAngle: number;
   foreground?: { hand: HTMLCanvasElement; x: number; y: number };
@@ -85,6 +86,8 @@ type OutfitPicture = {
 const headPlacement: Record<number, HeadPlacement> = anchors.heads;
 const outfitPlacement: Record<number, Point> = anchors.outfits;
 const posePlacement: Record<number, Record<string, PosePlacement>> = anchors.poses;
+const widthScales: Partial<Record<number, number>> = anchors.outfitWidthScales;
+export const outfitWidthScale = (id: number) => widthScales[id] ?? 1;
 
 function skinCover(cover: HTMLImageElement, skin: number[]) {
   if (skin.every(value => !value)) return cover;
@@ -214,6 +217,7 @@ async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
   return {
     body,
     position: layout?.position ?? outfitPlacement[look.outfit],
+    widthScale: outfitWidthScale(look.outfit),
     headOffset: layout?.headOffset ?? [0, 0],
     headAngle: (layout?.headAngle ?? 0) * Math.PI / 180,
     foreground,
@@ -273,6 +277,9 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
       const hx = left + dx;
       const hy = top + dy;
       const [bx, by] = layer.position;
+      const placement = new DOMMatrix([1.44, 0, 0, 1.44, 176, 25]);
+      const collarX = hx + nx;
+      const bodyPlacement = placement.translate(collarX, 0).scale(layer.widthScale, 1).translate(-collarX, 0);
       const previous = canvas.dataset.pose && canvas.dataset.pose !== layer.pose && !reducedMotion.matches
         ? surface(canvas.width, canvas.height) : null;
       previous?.getContext("2d")?.drawImage(canvas, 0, 0);
@@ -285,9 +292,9 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
         const ctx = fade && transition ? transition.getContext("2d")! : output;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas!.width, canvas!.height);
-        // A uniform scale keeps the pose at its registered neck and foot positions.
-        ctx.setTransform(1.44, 0, 0, 1.44, 176, 25);
+        ctx.setTransform(bodyPlacement);
         ctx.drawImage(layer.body, bx, by);
+        ctx.setTransform(placement);
         ctx.save();
         ctx.translate(hx + nx, hy + ny);
         ctx.rotate(layer.headAngle);
@@ -297,6 +304,7 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
         ctx.restore();
         if (layer.foreground) {
           const { hand, x, y } = layer.foreground;
+          ctx.setTransform(bodyPlacement);
           ctx.drawImage(hand, bx + x, by + y);
         }
         if (previous && transition && fade > 0) {
