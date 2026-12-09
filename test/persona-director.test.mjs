@@ -6,7 +6,8 @@ import {join} from "node:path";
 import {once} from "node:events";
 import {makeApp} from "../server/main.mjs";
 import {context} from "../server/engine.mjs";
-import {defaultAvatar} from "../shared/catalog.mjs";
+import {defaultAvatar, portraitWardrobeFor} from "../shared/catalog.mjs";
+import {storyWardrobe} from "../server/wardrobe.mjs";
 
 async function fixture(t,model) {
   const dir=mkdtempSync(join(tmpdir(),"gezhi-persona-"));
@@ -118,6 +119,58 @@ test("校园素材贯通 Prompt、玩家自设、跨场景回合与命名读档"
   run=await api(path+"/restore",{save:slot.id,version:run.version});
   assert.deepEqual([run.theme,run.scene,run.turn,run.characters[0].look.hair,run.characters[0].look.outfit],["school",2,1,16,16]);
   assert.deepEqual(run.player,look);
+});
+
+test("六种题材为生成角色匹配已发布的造型，转场保留已有立绘及玩家选择", async t=>{
+  const genres = [
+    ["rail", "女", 29, 28], ["school", "男", 30, 29], ["city", "女", 31, 30],
+    ["river", "男", 32, 31], ["fantasy", "女", 33, 32], ["future", "男", 34, 33],
+  ];
+  const {api} = await fixture(t, async (_, task, data) => {
+    if (task.includes("对照原文校对")) return {conflicts:[]};
+    if (task.includes("审稿人")) return {ok:true};
+    if (data.original === "异乡来客") return {
+      theme:"rail",title:"异乡来客",opening:"你推开公会的门。",cast:[
+        {name:"克莱",role:"炼金术士",appearance:"月桂半束发",look:{gender:"女"},present:true},
+        {name:"陆遥",appearance:"斜切板寸，身穿铁锈巡检护具",look:{gender:"男",hair:12,outfit:13},present:true},
+      ],
+    };
+    if (data.original) {
+      const profile = genres.find(([key]) => key === data.original);
+      const [theme, gender] = profile;
+      return { theme, title: "初见", opening: "有人向你走来。", cast: [{ name:"本地人", look:{gender}, present:true }] };
+    }
+    const [sceneTheme, gender] = genres.find(([key]) => key === data.intent);
+    return { sceneTheme, scene:0, stage:["本地人","新同行"], recap:"遇到同行者",
+      newCharacters:[{name:"新同行",description:"这条路上一位同行者。",look:{gender}}],
+      lines:[{speaker:"新同行",text:"还要走很久。"}],choices:["往前走","驻足交谈"] };
+  });
+  const player = {...defaultAvatar,gender:"女",hair:28,outfit:27};
+  for (const [index,[theme,gender,hair,outfit]] of genres.entries()) {
+    for (const body of ["男","女"]) {
+      const matching = storyWardrobe(theme, body);
+      for (const part of ["hair","outfit"]) {
+        assert.ok(matching[part].length > 1);
+        assert.ok(matching[part].every(id=>portraitWardrobeFor(body)[part].includes(id)));
+      }
+    }
+    const draft = await api("parse", {original:theme});
+    assert.equal(draft.theme, theme);
+    assert.deepEqual([draft.roles[0].look.hair, draft.roles[0].look.outfit], [hair, outfit]);
+    const saved = await api("drafts", {...draft, id:"themed-"+theme});
+    const start = await api("runs", {template:saved.id, player});
+    assert.equal(start.theme, theme);
+    const [destination, destinationGender] = genres[(index+1)%genres.length];
+    const next = await api(`runs/${start.id}/turn`, {input:destination, version:start.version});
+    const expected = storyWardrobe(destination,destinationGender);
+    assert.equal(next.theme, destination);
+    assert.deepEqual(next.characters[0].look,start.characters[0].look);
+    assert.deepEqual(next.player,player);
+    assert.deepEqual([next.characters[1].look.hair,next.characters[1].look.outfit], [expected.hair[1],expected.outfit[1]]);
+  }
+  const mixed = await api("parse", {original:"异乡来客"});
+  assert.equal(mixed.theme,"fantasy");
+  assert.deepEqual(mixed.roles.map(({look})=>[look.hair,look.outfit]),[[33,32],[34,33]]);
 });
 
 test("反常选择需确认，确认只授权指定输入且不能绕过状态校验",async t=>{

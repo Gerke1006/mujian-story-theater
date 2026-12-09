@@ -1,6 +1,7 @@
-import { themes, hairs, outfits, faceOptions, dressForGender } from "../shared/catalog.mjs";
+import { themes, faceOptions, dressForGender } from "../shared/catalog.mjs";
 import { editableText } from "./import-text.mjs";
 import { avatar, cleanText, requireThat } from "./engine.mjs";
+import { generatedPortrait } from "./wardrobe.mjs";
 
 function note(value) {
   const text = String(value ?? "").trim();
@@ -30,10 +31,9 @@ export function sheets(input) {
 }
 
 // Model output refers to people by name. The editor keeps links by ID while names change.
-function importedLook(person) {
-  const look = { ...person.look };
-  const description = [person.appearance, person.description].filter(Boolean).join(" ");
-  const options = { ...faceOptions, hair: hairs, outfit: outfits, skin: ["瓷白", "暖杏", "小麦", "深棕"] };
+function importedLook(person, description, theme, index) {
+  const look = generatedPortrait({ ...person.look, gender: person.look?.gender ?? person.gender ?? person.性别 }, description, theme, index);
+  const options = { ...faceOptions, skin: ["瓷白", "暖杏", "小麦", "深棕"] };
   for (const [key, names] of Object.entries(options)) {
     const explicit = names.filter(name => name && description.includes(name));
     const value = look[key];
@@ -83,14 +83,14 @@ function quantity(raw) {
   const tens=n.match(/^([一二三四五六七八九]?)十([一二三四五六七八九]?)$/u);
   return tens ? (tens[1]?digits.indexOf(tens[1]):1)*10+(tens[2]?digits.indexOf(tens[2]):0) : 0;
 }
-export function modelSheets(cast, items) {
+export function modelSheets(cast, items, theme) {
   const conflicts=[], byName=new Map(), byAlias=new Map();
   function add(map,key,id) {
     const text=normalized(key); if(!text)return;
     if(!map.has(text))map.set(text,new Set());
     map.get(text).add(id);
   }
-  const roles=records(cast,"role").map(r=>{
+  const roles=records(cast,"role").map((r,index)=>{
     const rawName=asText(r.name ?? r.姓名 ?? r.名称);
     const id=crypto.randomUUID();
     const description=[...new Set([r.role ?? r.身份,r.description ?? r.描述 ?? r.人设,r.appearance ?? r.外貌,r.personality ?? r.性格].map(asText).filter(Boolean))].join("；");
@@ -101,7 +101,7 @@ export function modelSheets(cast, items) {
     // Fully parenthesised name + occupation: accept either spelling only if unique.
     const labelled=name.normalize("NFKC").match(/^([^()]+)\(([^()]+)\)$/u);
     if(labelled)for(const part of labelled.slice(1)) add(byAlias,part,id);
-    return {id,name,description:[name?"":rawName,description].filter(Boolean).join("\n"),look:importedLook(r),present:r.present===true};
+    return {id,name,description:[name?"":rawName,description].filter(Boolean).join("\n"),look:importedLook(r,description,theme,index),present:r.present===true};
   });
   if([...byName.values()].some(set=>set.size>1))conflicts.push("人物设定：有同名人物，请核对姓名及关联物品。");
   let present=0;

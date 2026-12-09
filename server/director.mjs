@@ -1,7 +1,8 @@
 import { editableText, localSections, localRecordLists } from "./import-text.mjs";
-import { modelSheets } from "./setting.mjs";
+import { modelSheets, openingBackdrop } from "./setting.mjs";
 import { applyTurn, context, requireThat } from "./engine.mjs";
 import { hairs, outfits, themes, expressions, poses, portraitWardrobeFor } from "../shared/catalog.mjs";
+import { wardrobeGuide } from "./wardrobe.mjs";
 
 export function endpoint(base) {
   const url = new URL(base);
@@ -73,7 +74,7 @@ const visualGuide =
   "look 含 gender(男或女)、color(#十六进制发色)、eyeColor(#十六进制瞳色，优先保留原文指定的颜色)、skin(0至3)。按性别选择对应全局素材 ID：" +
   ["男","女"].map(g => g + " hair[" + portraitWardrobeFor(g).hair.map(i=>i+"="+hairs[i]).join("，") +
     "] outfit[" + portraitWardrobeFor(g).outfit.map(i=>i+"="+outfits[i]).join("，") + "]").join("；") +
-  "。description 保留明确属于此人的发型、五官与服装原词，包括素材库之外的特征。";
+  "。description 保留明确属于此人的发型、五官与服装原词，包括素材库之外的特征。给新角色挑选造型时，先满足角色公开外貌和职业，再参考第一幕 theme 或本轮 sceneTheme 的造型。已有角色和玩家维持定稿造型。参考如下，允许按人设跨题材选择：\n" + wardrobeGuide;
 // Accept a JSON object surrounded by a provider's code fence or explanatory text.
 function importObject(value) {
   if(typeof value==="string"){
@@ -109,7 +110,6 @@ function importDraft(raw, original, mode, warnings) {
   for(const [key,names] of Object.entries(fields)) result[key]=editableText(pick(raw,names) ?? (mode==="local" ? local[key] : key==="supplement" ? "" : local[key]));
   const rawCast=pick(raw,castKeys), rawStock=pick(raw,itemKeys);
   const cast=rawCast ?? lists.cast, stock=rawStock ?? lists.stock;
-  const {roles,props,conflicts}=modelSheets(cast,stock);
   if(mode==="local" && !local.world && !local.cast && !local.stock && !local.opening && !local.secrets && !local.rules && !local.title && local.supplement===original.trim()){
     result.world=local.supplement;result.supplement="";
   }
@@ -119,6 +119,8 @@ function importDraft(raw, original, mode, warnings) {
     const limit=key==="title"?120:key==="opening"?30000:60000;
     if(result[key].length>limit){result[key]=result[key].slice(0,limit);warnings.push("提取的"+fields[key][1]+"超出字段长度，已保留原文供核对。");}
   }
+  const backdrop = openingBackdrop({ ...result, theme: themes.some(t => t.id === raw.theme) ? raw.theme : "city" });
+  const {roles,props,conflicts}=modelSheets(cast,stock,backdrop.theme);
   if(mode==="model") {
     for(const [section,label,rawList,extracted] of [[local.cast,"人物",rawCast,roles],[local.stock,"物品",rawStock,props]]) {
       if(section && !extracted.length && (rawList==null || Array.isArray(rawList) && !rawList.length))
@@ -127,7 +129,7 @@ function importDraft(raw, original, mode, warnings) {
   }
   if(!result.title.trim())warnings.push("世界观设定：还没有剧本名称，请为它命名。");
   if(!result.opening.trim())warnings.push("世界观设定：还没有明确的公开开场，请补充玩家第一幕看到的情景。");
-  return {...result,theme:raw.theme,tags:raw.tags,original,roles,props,characters:"",items:"",
+  return {...result,theme:backdrop.theme,initialScene:backdrop.scene,tags:raw.tags,original,roles,props,characters:"",items:"",
     openingChoices: Array.isArray(raw.openingChoices) ? [...new Set(raw.openingChoices.filter(c=>typeof c==="string" && c.trim() && c.length<=120).map(c=>c.trim()))].slice(0,3) : [],
     conflicts:[...new Set([...warnings,...conflicts].filter(Boolean))],importMode:mode};
 }

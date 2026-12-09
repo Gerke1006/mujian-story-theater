@@ -7,12 +7,13 @@ export const themes = [
     opening: "乘车守则写着「只回答第一次报站」。广播响起了你的名字。",
     npc: "程渡",
     role: "站务员",
-    look: "深色短发，墨蓝制服，神情安静",
+    look: "深色波浪背梳，墨蓝短夹克，神情安静",
     item: "黄铜钥匙",
     use: "挂牌上刻着值班室的门号。",
     rule: "列车启动后车门锁死。第二次报站不可应答。",
     secret: "当玩家在值班室查看交班簿，才可揭示程渡曾是失踪的上一任值班员。",
-    outfit: 4,
+    outfit: 13,
+    hair: 27,
   },
   {
     id: "school",
@@ -22,12 +23,13 @@ export const themes = [
     opening: "社团即将解散，今天却收到一封寄给明年新生的信。",
     npc: "夏弥",
     role: "社团副社长",
-    look: "齐耳短发，海军蓝针织衫",
+    look: "齐颌短发，石榴红背带裙",
     item: "未拆的信",
     use: "信封上的地址是社团活动室。",
     rule: "校园里的谜团都有现实原因。",
     secret: "比对社刊笔迹后可以发现寄件人是毕业的前社长。",
-    outfit: 0,
+    outfit: 27,
+    hair: 16,
   },
   {
     id: "city",
@@ -37,12 +39,13 @@ export const themes = [
     opening: "便利店员退给你一串钥匙，说你昨晚来过两次。",
     npc: "闻序",
     role: "夜班店员",
-    look: "棕色卷发，青绿色围裙",
+    look: "深棕短卷侧梳，岩蓝旅行马甲",
     item: "备用钥匙",
     use: "其中一枚钥匙带着新的刮痕。",
     rule: "每条线索都能在城市的真实事件中得到解释。",
     secret: "查看两张收银单后才可发现两位客人使用了相同的会员号。",
-    outfit: 3,
+    outfit: 26,
+    hair: 21,
   },
   {
     id: "river",
@@ -52,12 +55,13 @@ export const themes = [
     opening: "你受托送一封家书，到渡口时有三个人来认领。",
     npc: "沈汀",
     role: "渡口船夫",
-    look: "侧分短发，青色长衫",
+    look: "束顶武人髻，靛青束袖短袍",
     item: "蜡封家书",
     use: "蜡印上留有半片柳叶。",
     rule: "轻功不能凭空渡过宽江，渡江需要船或桥。",
     secret: "将两半柳叶印合拢后才能知道真正的收信人。",
-    outfit: 6,
+    outfit: 31,
+    hair: 32,
   },
   {
     id: "fantasy",
@@ -67,12 +71,13 @@ export const themes = [
     opening: "队伍招募寻路人，报酬是一段被典当的记忆。",
     npc: "伊芙",
     role: "见习药师",
-    look: "银色长发，淡紫色斗篷",
+    look: "银色月桂半束发，雾紫炼金外套",
     item: "记忆当票",
     use: "凭当票可调查一笔典当记录。",
     rule: "每次赎回记忆都需要原主同意。",
     secret: "当原主触摸当票时才会显现真正的典当日期。",
-    outfit: 8,
+    outfit: 32,
+    hair: 33,
   },
   {
     id: "future",
@@ -82,12 +87,13 @@ export const themes = [
     opening: "停用十年的避难所发来交班请求，值班表上有你的签名。",
     npc: "陆遥",
     role: "维修技师",
-    look: "深色短发，橙边检修服",
+    look: "深色斜切板寸，铁锈巡检护具",
     item: "检修卡",
     use: "可读取控制室的维护日志。",
     rule: "失电区域的设备需要接通备用电源才能工作。",
     secret: "恢复电源并查询日志后才可发现交班请求来自一份延时指令。",
-    outfit: 10,
+    outfit: 33,
+    hair: 34,
   },
 ];
 export const outfits = [
@@ -119,6 +125,12 @@ export const outfits = [
   "墨棕侦探短斗篷",
   "岩蓝旅行马甲",
   "石榴红背带裙",
+  "雾蓝站务制服",
+  "燕麦开衫校服",
+  "苔绿夜班围裙",
+  "靛青束袖短袍",
+  "雾紫炼金外套",
+  "铁锈巡检护具",
 ];
 export const hairs = [
   "利落短发",
@@ -149,11 +161,17 @@ export const hairs = [
   "低盘发",
   "波浪背梳",
   "贴耳双辫",
+  "值班低髻",
+  "蓬松逗号刘海",
+  "侧剃短鲍伯",
+  "束顶武人髻",
+  "月桂半束发",
+  "斜切板寸",
 ];
 // IDs are permanent art references; the two wardrobes only share swatches for color and facial features.
 export const portraitLibraryReady = true;
-const malePortrait = { model: "male", hair: [12, 14, 15, 18, 19, 20, 21, 22, 27], outfit: [13, 15, 17, 19, 20, 21, 22, 26], color: "#696d7f", eyeColor: "#818083" };
-const femalePortrait = { model: "female", hair: [13, 16, 17, 23, 24, 25, 26, 28], outfit: [14, 16, 18, 23, 24, 25, 27], color: "#80636e", eyeColor: "#878484" };
+const malePortrait = { model: "male", hair: [12, 14, 15, 18, 19, 20, 21, 22, 27, 30, 32, 34], outfit: [13, 15, 17, 19, 20, 21, 22, 26, 29, 31, 33], color: "#696d7f", eyeColor: "#818083" };
+const femalePortrait = { model: "female", hair: [13, 16, 17, 23, 24, 25, 26, 28, 29, 31, 33], outfit: [14, 16, 18, 23, 24, 25, 27, 28, 30, 32], color: "#80636e", eyeColor: "#878484" };
 // Retired IDs remain in snapshots. These visual aliases keep similar silhouettes distinct.
 const maleLegacyHair = { 0: 14, 1: 12, 3: 15, 10: 12, 11: 14 };
 const femaleLegacyHair = { 2: 16, 4: 17, 5: 17, 7: 16, 8: 16, 9: 13 };
@@ -216,7 +234,7 @@ export const defaultAvatar = {
   nose: 0,
   mouth: 0,
 };
-export const builtins = themes.map((t, i) => ({
+export const builtins = themes.map(t => ({
   id: t.id,
   title: t.title,
   tags: [t.genre],
@@ -231,7 +249,8 @@ export const builtins = themes.map((t, i) => ({
   conflicts: [],
   builtin: true,
   roles: [{ id: t.id + "-npc", name: t.npc, description: t.role + "，" + t.look, present: true,
-    look: { ...defaultAvatar, gender: ["school", "fantasy"].includes(t.id) ? "女" : "男", outfit: t.outfit, hair: [1, 2, 3, 1, 5, 0][i], color: t.id === "fantasy" ? "#b9b7bd" : "#324352" } }],
+    look: { ...defaultAvatar, gender: ["school", "fantasy"].includes(t.id) ? "女" : "男", outfit: t.outfit, hair: t.hair,
+      color: t.id === "fantasy" ? "#b9b7bd" : t.id === "city" ? "#66544d" : "#324352" } }],
   props: [{ name: t.item, qty: 1, holder: "玩家", use: t.use, properties: "", worldLink: "", roleIds: [] }],
 }));
 const retiredScenes = new Map([

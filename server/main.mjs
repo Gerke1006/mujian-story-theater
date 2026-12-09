@@ -17,6 +17,7 @@ import { chat, parsePrompt, prepare, advance, endpoint, OocConfirmation } from "
 import { sheets, modelSheets, openingBackdrop } from "./setting.mjs";
 import { storyTags } from "../shared/tags.mjs";
 import { openStore } from "./store.mjs";
+import { generatedPortrait } from "./wardrobe.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const allFields = [
   "title",
@@ -168,12 +169,11 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
           const original = seed?.original ?? b.original;
           const {id,draft,draftReason,conflicts,pendingImport,...authored}=seed || {};
           const p = await parsePrompt(store.config(), original, model,seed?authored:undefined);
-          const backdrop=openingBackdrop({...p,theme:themes.some(t=>t.id===p.theme)?p.theme:"city"});
-          result={...p,tags:storyTags(p.tags),theme:backdrop.theme,initialScene:backdrop.scene};
+          result={...p,tags:storyTags(p.tags)};
         } else if (post && pathname === "/api/structure") {
           const legacy = template(b, true);
           const records = await prepare(store.config(), legacy, model);
-          result = modelSheets(records.cast, records.items);
+          result = modelSheets(records.cast, records.items, legacy.theme);
         } else if (post && pathname === "/api/drafts") {
           const t = autosavedTemplate(b);
           store.template(t);
@@ -211,7 +211,11 @@ export function makeApp(dir = join(root, "data"), model = chat, {examples = fals
               ? await prepare(store.config(), spec, model) : { cast: [], items: [] };
             const roles = spec.roles || [];
             const stock = spec.props ? initialStock(spec) : [];
-            const cast = [...roles, ...legacy.cast.filter(c => !roles.some(r => r.name === c.name)).map(c => ({...c,look:dressForGender(avatar(c.look),c.look?.gender)}))];
+            const generated = legacy.cast.filter(c => !roles.some(r => r.name === c.name)).map((c, index) => {
+              const look = generatedPortrait(c.look, c.description, spec.theme, roles.length + index);
+              return { ...c, look: dressForGender(avatar(look), look.gender) };
+            });
+            const cast = [...roles, ...generated];
             const items = [...stock, ...legacy.items.filter(i => !stock.some(p => p.name === i.name && p.owner === (i.owner || "玩家")))];
             r = startRun(spec, cast, items, player);
           }

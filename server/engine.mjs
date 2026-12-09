@@ -1,4 +1,5 @@
 import { themes, defaultAvatar, faceOptions, expressions, poses, outfits, dressForGender, resolveHair, sceneName } from "../shared/catalog.mjs";
+import { generatedPortrait } from "./wardrobe.mjs";
 export function requireThat(ok, message) {
   if (!ok) throw Error(message);
 }
@@ -241,10 +242,12 @@ export function applyTurn(current, proposal, input) {
       "新人物名称重复",
     );
     names.add(name);
+    const description = cleanText(c.description, 500);
+    const look = generatedPortrait(c.look, description, sceneTheme.id, r.characters.length);
     r.characters.push({
       name,
-      description: cleanText(c.description, 500),
-      look: dressForGender(avatar(c.look), c.look?.gender),
+      description,
+      look: dressForGender(avatar(look), look.gender),
       met: false,
       relationship: "初识",
       facts: [],

@@ -40,6 +40,8 @@ Wide landscape 3:2 image, overhead orthographic perfectly frontal hand-painted g
 
 表情复用 `public/art/rig/` 下的男女眉眼和嘴部底色，再合成 `face/expression-*.webp` 的口部图。说话时用 `face/voice-*.webp` 的四张发音口型。前发盖在表情和口型上。衣橱发布清单与动作后缀见 `shared/catalog.mjs`。[Codex 立绘制作标准](portrait-standard.md) · [Muse 场景背景交接](daily-art-agent.md)
 
+题材的男女推荐造型和常用外貌叫法在 `server/wardrobe.mjs` 登记。导入或编排时采用实际匹配的开场背景，回合中新增角色采用目的地背景。写明在公开外貌里的现有款名优先，模型有明确素材选择时可跨题材。角色资料一旦保存，后续转场继续沿用已有造型。[六题材新增款式](art-updates.md)
+
 ### 初版的五官生成提示词
 
 以下旧版部件已退役，提示词仅供追溯。
