@@ -76,13 +76,15 @@ function dye(
 type Point = number[];
 type HeadPlacement = { mouth: Point; neck: Point; neckLayerY: number };
 type PoseTemplate = { neck: Point; headAngle: number; floor: number };
-type OutfitFrame = { collar: Point; soleY: number; foreground?: number[] };
+type OutfitFrame = { collar: Point; soleY: number; foreground?: number[]; rearCollar?: number[] };
+type Patch = { image: HTMLCanvasElement; x: number; y: number };
 type OutfitPicture = {
   body: HTMLCanvasElement | HTMLImageElement;
   template: PoseTemplate;
   frame: OutfitFrame;
   widthScale: number;
-  foreground?: { hand: HTMLCanvasElement; x: number; y: number };
+  foreground?: Patch;
+  rearCollar?: Patch;
   pose: Pose;
 };
 const headModels: Record<string, HeadPlacement> = anchors.models;
@@ -90,6 +92,16 @@ const poseTemplates: Record<string, Record<string, PoseTemplate>> = anchors.pose
 const outfitFrames: Record<number, Record<string, OutfitFrame | undefined>> = anchors.outfitFrames;
 const widthScales: Partial<Record<number, number>> = anchors.outfitWidthScales;
 export const outfitWidthScale = (id: number) => widthScales[id] ?? 1;
+
+function maskPatch(source: HTMLImageElement, [x, y, width, height]: number[], channel: 0 | 1): Patch {
+  const image = surface(width, height);
+  const ctx = image.getContext("2d")!;
+  ctx.drawImage(source, x, y, width, height, 0, 0, width, height);
+  const pixels = ctx.getImageData(0, 0, width, height);
+  for (let i = 0; i < pixels.data.length; i += 4) pixels.data[i + 3] = pixels.data[i + channel];
+  ctx.putImageData(pixels, 0, 0);
+  return { image, x, y };
+}
 
 function skinCover(cover: HTMLImageElement, skin: number[]) {
   if (skin.every(value => !value)) return cover;
@@ -199,18 +211,14 @@ async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
   const body = dye(art, mask, [zero, zero, skinTones[look.skin] ?? skinTones[1]], id + "/" + look.skin);
   let foreground: OutfitPicture["foreground"];
   if (frame.foreground) {
-    const [x, y, width, height] = frame.foreground;
+    const { image: coverage, x, y } = maskPatch(mask, frame.foreground, 0);
+    const { width, height } = coverage;
     const hand = surface(width, height);
     const ctx = hand.getContext("2d")!;
-    ctx.drawImage(mask, x, y, width, height, 0, 0, width, height);
-    const coverage = ctx.getImageData(0, 0, width, height).data;
-    ctx.clearRect(0, 0, width, height);
     ctx.drawImage(body, x, y, width, height, 0, 0, width, height);
-    const pixels = ctx.getImageData(0, 0, width, height);
-    // The outfit mask's red channel places the designated hand above the portrait.
-    for (let i = 0; i < pixels.data.length; i += 4) pixels.data[i + 3] *= coverage[i] / 255;
-    ctx.putImageData(pixels, 0, 0);
-    foreground = { hand, x, y };
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(coverage, 0, 0);
+    foreground = { image: hand, x, y };
   }
   return {
     body,
@@ -218,6 +226,7 @@ async function outfitPicture(look: Avatar, pose: Pose): Promise<OutfitPicture> {
     frame,
     widthScale: outfitWidthScale(look.outfit),
     foreground,
+    rearCollar: frame.rearCollar ? maskPatch(mask, frame.rearCollar, 1) : undefined,
     pose: key === "standing" ? "站立" : pose,
   };
 }
@@ -263,6 +272,7 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
   useEffect(() => {
     let active = true;
     let request = 0;
+    let settle: Animation | undefined;
     const look = portraitParts(saved);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const frames = text && speechKey !== lastSpeech.current && !reducedMotion.matches ? speechFrames(text) : [];
@@ -284,64 +294,67 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
       const bodyPlacement = placement.translate(collarX, collarY)
         .scale(layer.widthScale, (floor - collarY) / (soleY - sourceY)).translate(-sourceX, -sourceY);
       const [headWidth, headHeight] = anchors.headCanvas;
-      const previous = canvas.dataset.pose && canvas.dataset.pose !== layer.pose && !reducedMotion.matches
-        ? surface(canvas.width, canvas.height) : null;
-      previous?.getContext("2d")?.drawImage(canvas, 0, 0);
-      const transition = previous ? surface(canvas.width, canvas.height) : null;
+      const neckTop = neckLayerY - 2;
+      let neckInCollar: Patch | undefined;
+      if (layer.rearCollar) {
+        const { image: opening, x, y } = layer.rearCollar;
+        const neck = surface(opening.width, opening.height);
+        const ctx = neck.getContext("2d")!;
+        // Map the head into the cropped collar's coordinates before applying its coverage mask.
+        const collarPlacement = new DOMMatrix().translate(-x, -y)
+          .multiply(bodyPlacement.inverse()).multiply(headPlacement);
+        ctx.setTransform(collarPlacement);
+        ctx.drawImage(face.rest, 0, neckTop, headWidth, headHeight - neckTop,
+          -nx, neckTop - ny, headWidth, headHeight - neckTop);
+        ctx.resetTransform();
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.drawImage(opening, 0, 0);
+        neckInCollar = { image: neck, x, y };
+      }
+      if (canvas.dataset.pose && canvas.dataset.pose !== layer.pose && !reducedMotion.matches) {
+        settle = canvas.animate([{ translate: "0 2px" }, { translate: "0 0" }],
+          { duration: 120, easing: "ease-out" });
+      }
       canvas.setAttribute("aria-label", "角色立绘");
       canvas.dataset.pose = layer.pose;
       const speaking = animate && mouths.length > 0 && face.open !== face.rest;
-      const duration = previous ? 170 : 0;
-      function paint(shape: MouthShape | null, fade = 0) {
-        const ctx = fade && transition ? transition.getContext("2d")! : output;
+      function paint(shape: MouthShape | null) {
+        const ctx = output;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas!.width, canvas!.height);
         const portrait = shape ? face.open : face.rest;
         ctx.setTransform(headPlacement);
         ctx.drawImage(hair.back, -nx, -ny);
-        ctx.drawImage(portrait, 0, neckLayerY, headWidth, headHeight - neckLayerY,
-          -nx, neckLayerY - ny, headWidth, headHeight - neckLayerY);
+        ctx.drawImage(portrait, 0, neckTop, headWidth, headHeight - neckTop,
+          -nx, neckTop - ny, headWidth, headHeight - neckTop);
         ctx.setTransform(bodyPlacement);
         ctx.drawImage(layer.body, 0, 0);
+        if (neckInCollar) ctx.drawImage(neckInCollar.image, neckInCollar.x, neckInCollar.y);
         ctx.setTransform(headPlacement);
         ctx.drawImage(portrait, 0, 0, headWidth, neckLayerY, -nx, -ny, headWidth, neckLayerY);
         if (shape) drawMouth(ctx, mouths[mouthShapes.indexOf(shape)], [mx - nx, my - ny],
           shape === "round" ? 11 : shape === "wide" ? 24 : 20);
         ctx.drawImage(hair.front, -nx, -ny);
         if (layer.foreground) {
-          const { hand, x, y } = layer.foreground;
+          const { image: hand, x, y } = layer.foreground;
           ctx.setTransform(bodyPlacement);
           ctx.drawImage(hand, x, y);
         }
-        if (previous && transition && fade > 0) {
-          output.save();
-          output.resetTransform();
-          output.clearRect(0, 0, canvas!.width, canvas!.height);
-          output.globalAlpha = fade;
-          output.drawImage(previous, 0, 0);
-          output.globalCompositeOperation = "lighter";
-          output.globalAlpha = 1 - fade;
-          output.drawImage(transition, 0, 0);
-          output.restore();
-        }
         canvas!.dataset.mouth = shape ?? "rest";
       }
-      paint(null, previous ? 1 : 0);
+      paint(null);
       if (speechKey) lastSpeech.current = speechKey;
-      if ((!speaking && !previous) || reducedMotion.matches) return;
+      if (!speaking || reducedMotion.matches) return;
       let started: number | undefined;
       let index = 0;
       let drawn: MouthShape | null = null;
-      let wasFading = !!previous;
       function tick(now: number) {
         started ??= now;
         const elapsed = now - started;
         while (index < frames.length && elapsed >= frames[index].end) index++;
-        const next = speaking && !reducedMotion.matches ? frames[index]?.shape ?? null : null;
-        const fading = !reducedMotion.matches && elapsed < duration;
-        if (next !== drawn || wasFading) paint(drawn = next, fading ? 1 - elapsed / duration : 0);
-        wasFading = fading;
-        if (!reducedMotion.matches && (fading || (speaking && index < frames.length))) request = requestAnimationFrame(tick);
+        const next = !reducedMotion.matches ? frames[index]?.shape ?? null : null;
+        if (next !== drawn) paint(drawn = next);
+        if (!reducedMotion.matches && index < frames.length) request = requestAnimationFrame(tick);
       }
       request = requestAnimationFrame(tick);
     }).catch(() => {
@@ -354,7 +367,7 @@ export function Portrait({ look: saved, expression = "平静", pose = "站立", 
       delete canvas.dataset.mouth;
       canvas.setAttribute("aria-label", "立绘加载失败");
     });
-    return () => { active = false; cancelAnimationFrame(request); };
+    return () => { active = false; cancelAnimationFrame(request); settle?.cancel(); };
   }, [saved, expression, pose, speechKey, text]);
 
   return <canvas ref={ref} className="portrait" width={880} height={1380}

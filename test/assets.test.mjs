@@ -80,8 +80,8 @@ test("随仓库分发的场景和界面素材可读取，角色素材与衣橱�
         if (name.endsWith("-dyes")) assert.deepEqual([width, height], dimensions.get(name.slice(0, -5)), name);
         else dimensions.set(name, [width, height]);
         assert.ok(frame.soleY < height && frame.collar[0] >= 0 && frame.collar[0] < width, name);
-        if (frame.foreground) {
-          const [x, y, w, h] = frame.foreground;
+        for (const rect of [frame.foreground, frame.rearCollar].filter(Boolean)) {
+          const [x, y, w, h] = rect;
           assert.ok([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0, name);
           assert.ok(x + w <= width && y + h <= height, name);
         }
@@ -102,18 +102,28 @@ test("旧素材编号按相似外形映射至现有立绘，保留存档编号�
   }
 });
 
-test("全身模板涵盖男女全部动作，服装的掩口范围覆盖模板嘴部", async () => {
+test("着衣与无衣模板涵盖男女全部动作，服装的掩口范围覆盖模板嘴部", async () => {
   const { models, poseTemplates, outfitFrames, outfitWidthScales, poseReference } = JSON.parse(
     await readFile(new URL("../src/anchors.json", import.meta.url), "utf8"),
   );
+  const reference = new URL("../docs/reference/", import.meta.url);
+  const bodyModel = JSON.parse(await readFile(new URL("body-model/joints.json", reference), "utf8"));
+  assert.deepEqual(bodyModel.canvas, poseReference.canvas);
+  assert.deepEqual(bodyModel.origin, poseReference.origin);
   for (const gender of ["男", "女"]) {
     const { model, outfit } = portraitWardrobeFor(gender);
     const templates = poseTemplates[model];
     for (const [key, template] of Object.entries(templates)) {
-      const image = await readFile(new URL(`../docs/reference/poses/${model}/${key}.png`, import.meta.url));
-      assert.equal(image.toString("ascii", 12, 16), "IHDR");
-      assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], poseReference.canvas);
-      assert.equal(image[25], 6, "模板必须保留透明画布");
+      for (const directory of ["poses", "body-model"]) {
+        const image = await readFile(new URL(`${directory}/${model}/${key}.png`, reference));
+        assert.equal(image.toString("ascii", 12, 16), "IHDR");
+        assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], poseReference.canvas);
+        assert.equal(image[25], 6, "模板必须保留透明画布");
+      }
+      const joints = bodyModel.models[model][key];
+      assert.deepEqual(joints.neck, template.neck);
+      assert.equal(joints.floor, template.floor);
+      assert.deepEqual(joints.legs.map(leg => leg.at(-1)), template.feet);
       assert.equal(template.floor, models[model].footline);
       assert.equal(template.feet.length, 2);
       assert.ok(Math.abs(Math.max(...template.feet.map(([, y]) => y)) - template.floor) <= 3);
