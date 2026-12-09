@@ -63,7 +63,7 @@ export const themes = [
     id: "fantasy",
     genre: "西式奇幻",
     title: "记忆典当行",
-    scenes: ["旅店", "公会大厅", "森林遗迹"],
+    scenes: ["旅店", "公会大厅", "森林遗迹", "记忆典当行"],
     opening: "队伍招募寻路人，报酬是一段被典当的记忆。",
     npc: "伊芙",
     role: "见习药师",

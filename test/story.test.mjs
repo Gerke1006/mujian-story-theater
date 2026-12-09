@@ -404,6 +404,28 @@ test("古风江湖第 4 场景江边茶棚可用，越界场景被拒绝", () =>
   assert.equal(openingBackdrop({ theme: "river", opening: "去江边茶棚等人。", world: "", title: "" }).scene, 3);
 });
 
+test("西式奇幻第 4 场景记忆典当行可用，越界场景被拒绝", t => {
+  const fantasy = builtinStart(builtins[4], null);
+  const outside = id => themes.find(t => t.id === id).scenes.length;
+  const shop = applyTurn(fantasy, { ...proposal(1), stage: ["伊芙"], lines: [{ speaker: "伊芙", text: "这瓶记忆还没人来赎，先放在柜台上吧。", expression: "平静" }], scene: 3 }, "去记忆典当行");
+  assert.equal(shop.scene, 3);
+  assert.equal(shop.theme, "fantasy");
+  assert.equal(sceneName(shop.theme, shop.scene), "记忆典当行");
+  assert.equal(bg(shop.theme, shop.scene), "/art/fantasy-3.webp");
+  assert.throws(() => applyTurn(fantasy, { ...proposal(1), scene: outside("fantasy") }, "继续"), /场景编号无效/);
+  assert.equal(openingBackdrop({ theme: "fantasy", opening: "去记忆典当行赎回一段记忆。", world: "", title: "" }).scene, 3);
+  const dir = mkdtempSync(join(tmpdir(), "gezhi-fantasy-3-"));
+  const store = openStore(dir);
+  t.after(() => { store.db.close(); rmSync(dir, { recursive: true, force: true }); });
+  store.create(shop);
+  store.save(shop, "典当行初见");
+  const restored = store.restore(shop.id, store.saves(shop.id)[0].id, shop.version);
+  assert.equal(restored.scene, 3);
+  assert.equal(sceneName(restored.theme, restored.scene), "记忆典当行");
+  assert.equal(bg(restored.theme, restored.scene), "/art/fantasy-3.webp");
+  assert.equal(context(restored, "观察记忆典当行").sceneName, "记忆典当行");
+});
+
 test("Muse 的狼尾短发和卡其长风衣可从 Prompt 导入并用于男款立绘", () => {
   const { roles } = modelSheets([
     { name: "秋砚", description: "狼尾短发，穿卡其长风衣", look: { gender: "男" } },
