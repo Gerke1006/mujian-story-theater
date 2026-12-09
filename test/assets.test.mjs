@@ -56,12 +56,12 @@ test("随仓库分发的场景和界面素材可读取，角色素材与衣橱�
       return [...faceLayers, ...hairLayers, ...bodies, ...bodies.map(name => name + "-dyes")];
     }),
   ];
-  if (portraitLibraryReady) {
-    for (const name of portraits) files.add(name);
-  } else {
-    const entries = await readdir(art, { recursive: true });
-    assert.deepEqual(entries.filter(name => /^(head-|outfit-|(?:face|rig)[/\\])/.test(name)), []);
-  }
+  if (portraitLibraryReady) for (const name of portraits) files.add(name);
+  const entries = await readdir(art, { recursive: true });
+  const unusedPortraits = entries.map(name => name.replaceAll("\\", "/")).filter(
+    name => /^(head-|outfit-|(?:face|rig)\/).*\.webp$/.test(name) && !files.has(name.slice(0, -5)),
+  );
+  assert.deepEqual(unusedPortraits, [], "衣橱目录只应保留仍会加载的立绘素材");
   for (const name of files) {
     const buffer = await readFile(new URL(name + ".webp", art));
     assert.equal(buffer.toString("ascii", 0, 4), "RIFF", name);

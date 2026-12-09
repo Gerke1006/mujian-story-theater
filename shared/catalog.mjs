@@ -117,6 +117,8 @@ export const outfits = [
   "乳白针织长裙",
   "月白交领短衫",
   "墨棕侦探短斗篷",
+  "岩蓝旅行马甲",
+  "石榴红背带裙",
 ];
 export const hairs = [
   "利落短发",
@@ -145,11 +147,13 @@ export const hairs = [
   "侧分波浪披发",
   "高束马尾",
   "低盘发",
+  "波浪背梳",
+  "贴耳双辫",
 ];
 // IDs are permanent art references; the two wardrobes only share swatches for color and facial features.
 export const portraitLibraryReady = true;
-const malePortrait = { model: "male", hair: [12, 14, 15, 18, 19, 20, 21, 22], outfit: [13, 15, 17, 19, 20, 21, 22], color: "#696d7f", eyeColor: "#818083" };
-const femalePortrait = { model: "female", hair: [13, 16, 17, 23, 24, 25, 26], outfit: [14, 16, 18, 23, 24, 25], color: "#80636e", eyeColor: "#878484" };
+const malePortrait = { model: "male", hair: [12, 14, 15, 18, 19, 20, 21, 22, 27], outfit: [13, 15, 17, 19, 20, 21, 22, 26], color: "#696d7f", eyeColor: "#818083" };
+const femalePortrait = { model: "female", hair: [13, 16, 17, 23, 24, 25, 26, 28], outfit: [14, 16, 18, 23, 24, 25, 27], color: "#80636e", eyeColor: "#878484" };
 // Retired IDs remain in snapshots. These visual aliases keep similar silhouettes distinct.
 const maleLegacyHair = { 0: 14, 1: 12, 3: 15, 10: 12, 11: 14 };
 const femaleLegacyHair = { 2: 16, 4: 17, 5: 17, 7: 16, 8: 16, 9: 13 };
