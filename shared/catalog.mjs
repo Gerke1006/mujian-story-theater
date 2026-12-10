@@ -83,7 +83,7 @@ export const themes = [
     id: "future",
     genre: "科幻末世",
     title: "第零号交班",
-    scenes: ["避难所", "控制室", "废城"],
+    scenes: ["避难所", "控制室", "废城", "信号塔"],
     opening: "停用十年的避难所发来交班请求，值班表上有你的签名。",
     npc: "陆遥",
     role: "维修技师",

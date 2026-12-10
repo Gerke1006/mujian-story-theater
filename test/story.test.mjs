@@ -404,6 +404,28 @@ test("古风江湖第 4 场景江边茶棚可用，越界场景被拒绝", () =>
   assert.equal(openingBackdrop({ theme: "river", opening: "去江边茶棚等人。", world: "", title: "" }).scene, 3);
 });
 
+test("科幻末世第 4 场景信号塔可用，越界场景被拒绝", t => {
+  const future = builtinStart(builtins[5], null);
+  const outside = id => themes.find(t => t.id === id).scenes.length;
+  const tower = applyTurn(future, { ...proposal(1), stage: ["陆遥"], lines: [{ speaker: "陆遥", text: "信号塔顶的红灯还亮着，交班请求就是从这里发出去的。", expression: "平静" }], scene: 3 }, "去信号塔");
+  assert.equal(tower.scene, 3);
+  assert.equal(tower.theme, "future");
+  assert.equal(sceneName(tower.theme, tower.scene), "信号塔");
+  assert.equal(bg(tower.theme, tower.scene), "/art/future-3.webp");
+  assert.throws(() => applyTurn(future, { ...proposal(1), scene: outside("future") }, "继续"), /场景编号无效/);
+  assert.equal(openingBackdrop({ theme: "future", opening: "去信号塔追查交班信号。", world: "", title: "" }).scene, 3);
+  const dir = mkdtempSync(join(tmpdir(), "gezhi-future-3-"));
+  const store = openStore(dir);
+  t.after(() => { store.db.close(); rmSync(dir, { recursive: true, force: true }); });
+  store.create(tower);
+  store.save(tower, "信号塔初见");
+  const restored = store.restore(tower.id, store.saves(tower.id)[0].id, tower.version);
+  assert.equal(restored.scene, 3);
+  assert.equal(sceneName(restored.theme, restored.scene), "信号塔");
+  assert.equal(bg(restored.theme, restored.scene), "/art/future-3.webp");
+  assert.equal(context(restored, "观察信号塔").sceneName, "信号塔");
+});
+
 test("Muse 的狼尾短发和卡其长风衣可从 Prompt 导入并用于男款立绘", () => {
   const { roles } = modelSheets([
     { name: "秋砚", description: "狼尾短发，穿卡其长风衣", look: { gender: "男" } },
